@@ -805,8 +805,8 @@ $\frac1N(\frac N2X_k-\frac N4X_{k-1}-\frac N4X_{k+1})$.
 \end{proof}
 
 Why this helps: for $1\ll\abs{\alpha-k}\ll N$ (many bins from the peak, but a small
-fraction of $N$), the numerator $1-e^{2\pi i\alpha}$ of the proof above does not depend
-on $k$, and the denominator is $1-e^{2\pi i(\alpha-k)/N}\approx-2\pi i(\alpha-k)/N$,
+fraction of $N$), the numerator $1-e^{2\pi i(\alpha-k)}=1-e^{2\pi i\alpha}$ of Theorem~\ref{thm:leak}'s
+proof does not depend on the integer $k$, and the denominator is $1-e^{2\pi i(\alpha-k)/N}\approx-2\pi i(\alpha-k)/N$,
 so the leaked bins behave like $X_k\approx K/(\alpha-k)$ for a constant $K$, a slowly
 varying function of $k$. The three taps are a negative second difference,
 $\frac12X_k-\frac14(X_{k-1}+X_{k+1})=-\frac14\big(X_{k+1}-2X_k+X_{k-1}\big)$, and the
@@ -859,7 +859,7 @@ each spike becomes the three taps $-\frac14,\frac12,-\frac14$, times 4.
 frame by \code{np.hanning(n)}, the \emph{symmetric} Hann window
 $\frac12-\frac12\cos(2\pi n/(N-1))$; at $N=1{,}764$ it is indistinguishable from the
 periodic one analysed here. It then calls \code{rfft(..., n=n\_fft)} with
-$n\_fft=7{,}200$ (from \code{next\_fast\_len(4 * 1764)}), which zero-pads by
+\code{n\_fft} $=7{,}200$ (from \code{next\_fast\_len(4 * 1764)}), which zero-pads by
 Theorem~\ref{thm:zeropad}: the grid goes from 25 Hz to 6.125 Hz.
 \end{connection}
 
@@ -1272,8 +1272,7 @@ With tolerance $\tau=0.5$, Corollary~\ref{cor:sep} needs distances above 1. The 
 6-note songs are at least $1.5$ apart (Epona's Song and Requiem of Spirit are the
 closest pair), so no 6-note window can match two of them. Across lengths, Requiem is
 $1.17$ from a 6-note stretch of Bolero of Fire. That exceeds $2\tau=1$, but the
-corollary needs equal lengths, and an 8-note hum's six-note stretch can sit further
-from Bolero's than the whole hum does; Exercise~\ref{ex:mixed} works out how far. In
+corollary only covers songs of the same length. In
 fact exactly one hum is within tolerance of both: Bolero with its seventh note sung as
 F4 instead of A4, in any key, is exactly $0.5$ from Bolero (one note off by 4, over 8
 notes) and exactly $0.5$ from Requiem (its middle six notes have one note off by 3).
