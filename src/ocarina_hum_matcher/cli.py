@@ -67,6 +67,8 @@ class LiveView:
         full, empty = ("█", "·") if self.fancy else ("#", ".")
         pitch = "  --     "
         if len(tail) == frame:
+            # The raw mic tail isn't peak-normalized like `analyze`'s input, so this
+            # silence threshold is absolute: 0.003 of full scale, about -50 dB.
             f0 = track_pitch(tail, rate, replace(DEFAULT_CONFIG, silence_rms=0.003))
             midi = hz_to_midi(f0)
             if midi.size and not np.isnan(midi[0]):
@@ -83,7 +85,7 @@ class LiveView:
 def _report(analysis: Analysis, ranking: Sequence[SongMatch], tolerance: float) -> bool:
     """Print what was heard and the closest songs; return whether the best one matched."""
     names = " ".join(note_name(m) for m in analysis.midi_notes) or "none"
-    tuning = f"tuning {round(analysis.detune * 100) or 0:+d} cents"
+    tuning = f"tuning {round(analysis.detune * 100):+d} cents"
     print(f"Detected {len(analysis.notes)} notes: {names}   ({tuning})")
     if not ranking:
         print(
@@ -126,16 +128,18 @@ def _finish(
     if getattr(args, "save", None):
         write_wav(args.save, signal, rate)
         print(f"Saved the recording to {args.save}")
-    if args.plot or args.show:
-        from .plot import save_report, show_report
+    # The plot module is imported only when needed: matplotlib is slow to load.
+    if args.plot:
+        from .plot import save_report
 
-        if args.plot:
-            save_report(args.plot, signal, rate, analysis, ranking, tolerance=args.tolerance)
-            print(f"Saved the report to {args.plot}")
+        save_report(args.plot, signal, rate, analysis, ranking, tolerance=args.tolerance)
+        print(f"Saved the report to {args.plot}")
     # Even without a match, play the closest song so you hear what you were near.
     if ranking and args.play:
         _play_song(ranking[0].name, closest=not matched)
     if args.show:
+        from .plot import show_report
+
         show_report(signal, rate, analysis, ranking, tolerance=args.tolerance)
     return 0 if matched else 1
 

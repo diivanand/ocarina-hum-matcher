@@ -111,16 +111,16 @@ takes 30 to 45 minutes, so the whole primer fits in a week of evenings.
 \toprule
 Lesson & Idea & Where in the code & Slides\\
 \midrule
-\ref{sec:sound} & Sampling, frequency, pitch, notes & \code{synth.py}, \code{songs.py} & 2--4\\
-\ref{sec:complex} & Complex exponentials, probes & (the idea behind every bin) & 6\\
-\ref{sec:dft} & The DFT as a change of basis & \code{magnitude\_spectrum} & 7\\
-\ref{sec:layout} & Periodicity, real signals, \code{rfft} & \code{magnitude\_spectrum} & 8, 10\\
-\ref{sec:circ} & Shifts, circulants, convolution & why only $\abs{X}$ is kept & 9\\
-\ref{sec:window} & Leakage, windows, zero-padding & \code{np.hanning}, \code{zero\_pad} & 11, 14\\
-\ref{sec:fft} & The FFT & \code{scipy.fft.rfft} & 12\\
-\ref{sec:pitch} & Harmonic product, peak refinement & \code{harmonic\_product}, \code{refine\_peaks} & 13--14\\
-\ref{sec:notes} & MIDI numbers, circular mean & \code{estimate\_detune}, \code{segment\_notes} & 15\\
-\ref{sec:match} & Key-invariant matching & \code{rank\_songs}, \code{match\_song} & 16--17\\
+\ref{sec:sound} & Sampling, frequency, pitch, notes & \code{synth.py}, \code{songs.py} & 5, 7--9\\
+\ref{sec:complex} & Complex exponentials, probes & (the idea behind every bin) & 10\\
+\ref{sec:dft} & The DFT as a change of basis & \code{magnitude\_spectrum} & 11\\
+\ref{sec:layout} & Periodicity, real signals, \code{rfft} & \code{magnitude\_spectrum} & 12, 14\\
+\ref{sec:circ} & Shifts, circulants, convolution & why only $\abs{X}$ is kept & 13\\
+\ref{sec:window} & Leakage, windows, zero-padding & \code{np.hanning}, \code{zero\_pad} & 15, 18\\
+\ref{sec:fft} & The FFT & \code{scipy.fft.rfft} & 16\\
+\ref{sec:pitch} & Harmonic product, peak refinement & \code{harmonic\_product}, \code{refine\_peaks} & 17--18\\
+\ref{sec:notes} & MIDI numbers, circular mean & \code{estimate\_detune}, \code{segment\_notes} & 19--20\\
+\ref{sec:match} & Key-invariant matching & \code{rank\_songs}, \code{match\_song} & 21\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -138,13 +138,16 @@ X_k=\sum_{n=0}^{N-1}x_n\,\omega^{kn}.
 \]
 This is NumPy's convention: \code{np.fft.fft(x)[k]} is $X_k$.
 
+Sizes assume $f_s=44{,}100$ Hz; a 48 kHz mic gives 1{,}920-sample frames and a
+7{,}680-point FFT.
+
 \tableofcontents
 \clearpage
 
 % =====================================================================
 \section{Sound as Numbers}\label{sec:sound}
 \usedin{\code{synth.py} (how test hums are built), \code{songs.py} (notes as MIDI
-numbers), \code{DetectorConfig} (40 ms frames, 80--1{,}200 Hz). Slides 2--4.}
+numbers), \code{DetectorConfig} (40 ms frames, 80--1{,}200 Hz). Slides 5 and 7--9.}
 
 A microphone turns air pressure into a voltage, and a sound card measures that voltage
 at regular instants. This lesson fixes the vocabulary: what is recorded, what
@@ -257,7 +260,9 @@ After sampling, nothing can tell them apart.
 \begin{connection}
 \textbf{Code connection.} \code{songs.py} stores each song as a tuple of MIDI numbers
 (Zelda's Lullaby is \code{(71, 74, 69, 71, 74, 69)}). \code{synth.render} builds
-exactly the sum of Proposition~\ref{prop:harmperiod}, with harmonic amplitudes
+the sum of Proposition~\ref{prop:harmperiod} (with sines, under a fade-in and fade-out
+envelope; the ocarina also gets a slow vibrato that wobbles $f_0$ slightly), with
+harmonic amplitudes
 $(1, 0.5, 0.25, 0.125)$ for a hum and $(1, 0.12, 0.04)$ for the nearly pure ocarina.
 \code{DetectorConfig} searches pitches in $80$--$1{,}200$ Hz, far below the Nyquist
 frequency $22{,}050$ Hz, and the sound card filters out content above $f_s/2$ before
@@ -268,7 +273,7 @@ sampling, so aliasing of the voice is not a concern.
 \begin{exercise}[Hand]\label{ex:missing}
 Let $x(t)=\cos(2\pi\cdot2f_0t)+\cos(2\pi\cdot3f_0t)$: harmonics 2 and 3 only, with no
 component at $f_0$. Show that $1/f_0$ is a period, but $1/(2f_0)$ and $1/(3f_0)$ are
-not. (This is the ``missing fundamental'' on slide 3: the pattern still repeats at
+not. (This is the ``missing fundamental'' on slide 7: the pattern still repeats at
 $f_0$, and the ear still hears $f_0$.)
 \end{exercise}
 
@@ -277,7 +282,7 @@ At $f_s=44{,}100$ Hz, which frequency in $[0,22{,}050]$ produces the same sample
 $30{,}000$ Hz cosine? As a $50{,}000$ Hz cosine?
 \end{exercise}
 
-\begin{exercise}[Proof]\label{ex:nyqinj}
+\begin{exercise}[Proof, $\star$]\label{ex:nyqinj}
 Show that if $0\le f,g\le f_s/2$ and $\cos(2\pi fn/f_s)=\cos(2\pi gn/f_s)$ for all
 integers $n$, then $f=g$. So below the Nyquist frequency, sampled cosines are never
 confused, and Proposition~\ref{prop:alias} is the whole story.
@@ -285,7 +290,7 @@ confused, and Proposition~\ref{prop:alias} is the whole story.
 
 % =====================================================================
 \section{Complex Exponentials and Probes}\label{sec:complex}
-\usedin{every spectrum value in the code; the probe picture on slide 6.}
+\usedin{every spectrum value in the code; the probe picture on slide 10.}
 
 The central question of the project is: \emph{how much of frequency $f$ is in this
 frame?} The answer is a dot product with a probe vector, and complex numbers are the
@@ -338,7 +343,7 @@ $\abs{a+bi}^2=a^2+b^2$.
 \end{proof}
 
 With $\theta_n=2\pi fn/f_s$, the left side is the \emph{score} of frequency $f$ on
-slide 6: a cosine probe alone would miss a sine-shaped component (their products
+slide 10: a cosine probe alone would miss a sine-shaped component (their products
 cancel), but the pair cannot miss it. For probe frequencies on the grid $f=kf_s/N$,
 the score is exactly phase-blind:
 
@@ -402,7 +407,7 @@ that the sum is $aN\cos\varphi$ in both cases, so at these two bins the score
 % =====================================================================
 \section{The DFT Is a Change of Basis}\label{sec:dft}
 \usedin{\code{magnitude\_spectrum} (\code{fft.rfft}), and \code{np.fft} generally.
-Slide 7.}
+Slide 11.}
 
 Take $N$ probes on a grid, one for each whole number of cycles per frame, and ask all
 $N$ questions at once. The answer is a matrix--vector product, and because the probes
@@ -503,7 +508,7 @@ a vanishing combination with each $e_j$), then count.
 % =====================================================================
 \section{Reading the DFT: Periodicity, Real Signals, \texttt{rfft}}\label{sec:layout}
 \usedin{\code{magnitude\_spectrum} (\code{fft.rfft} returns $3{,}601$ bins);
-\code{harmonic\_product} (the bound \code{n\_bins}). Slides 8 and 10.}
+\code{harmonic\_product} (the bound \code{n\_bins}). Slides 12 and 14.}
 
 The array \code{np.fft.fft} returns has a particular layout: zero frequency first,
 then positive frequencies, then \emph{negative} ones. This lesson explains every part
@@ -597,7 +602,8 @@ returns $7{,}200/2+1=3{,}601$ bins, at $0,6.125,\dots,22{,}050$ Hz. A hummed D3
 n=n\_fft, axis=-1))} keeps only the non-redundant half (Corollary~\ref{cor:rfft}),
 and the magnitudes $\abs{X_k}$, discarding phase. \code{harmonic\_product} uses
 $\code{n\_bins} = 3{,}601 /\!/ 3 = 1{,}200$, so that bin $3k$ exists for every
-candidate $k<1{,}200$.
+candidate $k<1{,}200$. (\code{track\_pitch} then restricts candidates to 80--1{,}200 Hz,
+bins 14--195 at 44.1 kHz; the two 1{,}200s are a coincidence.)
 \end{connection}
 
 \subsection{Exercises}
@@ -626,7 +632,7 @@ $\arg X_k$.
 % =====================================================================
 \section{Shifts, Circulants, and Convolution}\label{sec:circ}
 \usedin{the decision to keep only $\abs{X}$; the Hann window of
-Lesson~\ref{sec:window}. Slide 9.}
+Lesson~\ref{sec:window}. Slide 13.}
 
 Why sinusoids, and not some other orthogonal basis? Because sinusoids are the
 eigenvectors of \emph{shifting}. That one fact explains why the magnitude spectrum
@@ -742,7 +748,7 @@ Theorem~\ref{thm:diag} diagonalizes all of them at once.
 % =====================================================================
 \section{Leakage, Windows, and Zero-Padding}\label{sec:window}
 \usedin{\code{magnitude\_spectrum}: \code{frames * np.hanning(n)} and
-\code{n=n\_fft} with \code{zero\_pad=4}. Slides 11 and 14.}
+\code{n=n\_fft} with \code{zero\_pad=4}. Slides 15 and 18.}
 
 A hummed note almost never completes a whole number of cycles in a frame. Its
 periodic extension then has a jump at every seam, and its energy spreads over every
@@ -767,7 +773,7 @@ $\abs{1-e^{i\theta}}=2\abs{\sin(\theta/2)}$ on the top and the bottom.
 
 For $\abs{\alpha-k}$ small compared with $N$, the denominator is about
 $\pi\abs{\alpha-k}/N$, so $\abs{X_k}\approx N\abs{\sin\pi(\alpha-k)}/(\pi\abs{\alpha-k})$:
-the leaked energy decays only like $1/\text{distance}$. That slow decay is what a
+the leaked amplitude decays only like $1/\text{distance}$. That slow decay is what a
 window fixes.
 
 \begin{definition}[Window, Hann window]
@@ -798,7 +804,9 @@ Proposition~\ref{prop:hann} only three terms of the convolution survive:
 $\frac1N(\frac N2X_k-\frac N4X_{k-1}-\frac N4X_{k+1})$.
 \end{proof}
 
-Why this helps: far from the peak, $1-e^{2\pi i(\alpha-k)/N}\approx-2\pi i(\alpha-k)/N$,
+Why this helps: for $1\ll\abs{\alpha-k}\ll N$ (many bins from the peak, but a small
+fraction of $N$), the numerator $1-e^{2\pi i\alpha}$ of the proof above does not depend
+on $k$, and the denominator is $1-e^{2\pi i(\alpha-k)/N}\approx-2\pi i(\alpha-k)/N$,
 so the leaked bins behave like $X_k\approx K/(\alpha-k)$ for a constant $K$, a slowly
 varying function of $k$. The three taps are a negative second difference,
 $\frac12X_k-\frac14(X_{k-1}+X_{k+1})=-\frac14\big(X_{k+1}-2X_k+X_{k-1}\big)$, and the
@@ -876,7 +884,7 @@ $\abs{X_k}\le N/(2\abs{\alpha-k})$ whenever $0<\abs{\alpha-k}\le N/2$. This is t
 % =====================================================================
 \section{The Fast Fourier Transform}\label{sec:fft}
 \usedin{\code{scipy.fft.rfft} inside \code{magnitude\_spectrum};
-\code{next\_fast\_len}. Slide 12.}
+\code{next\_fast\_len}. Slide 16.}
 
 $Fx$ costs $N^2$ multiply--adds done directly: about 52 million for $N=7{,}200$, a
 hundred times a second. The FFT computes the same vector in about $N\log_2N$
@@ -927,8 +935,8 @@ $\log_2N$ sparse matrices with two nonzeros per row.
 \begin{example}[A 4-point FFT]
 For $x=(1,2,3,4)$: $E=\mathrm{DFT}_2(1,3)=(4,-2)$, $O=\mathrm{DFT}_2(2,4)=(6,-2)$,
 $\omega_4=-i$. Then $X_0=4+6=10$, $X_1=-2+(-i)(-2)=-2+2i$, $X_2=4-6=-2$,
-$X_3=-2-(-i)(-2)=-2-2i$: the same as Lesson~\ref{sec:dft}, with 8 additions and 2 multiplications
-instead of 16 multiply--adds.
+$X_3=-2-(-i)(-2)=-2-2i$: the same as Lesson~\ref{sec:dft}, with 8 additions and 4 twiddle multiplications
+(only one of them, by $-i$, is non-trivial) instead of 16 multiply--adds.
 \end{example}
 
 \begin{connection}
@@ -956,7 +964,7 @@ $N/3$), and deduce an $O(N\log N)$ cost when $N=3^p$.
 % =====================================================================
 \section{From a Spectrum to a Pitch}\label{sec:pitch}
 \usedin{\code{harmonic\_product}, \code{track\_pitch} (the 10\% floor),
-\code{refine\_peaks}. Slides 13 and 14.}
+\code{refine\_peaks}. Slides 17 and 18.}
 
 A hum's spectrum has a peak at every harmonic, and the tallest is often $2f_0$, an
 octave too high. This lesson proves that multiplying the spectrum by compressed copies
@@ -968,7 +976,7 @@ parabola that locates a peak between bins.
 Write $M_k=\abs{X_k}$ for the magnitude spectrum.
 
 \begin{definition}[Harmonic product spectrum]
-$P[k]=M_k\,M_{2k}\,M_{3k}$, for candidate bins $k$ with $3k$ in range.
+$P[k]=M_k\,M_{2k}\,M_{3k}$, for candidate bins $k$ with $3k\le N/2$.
 \end{definition}
 
 To reason about it, use an idealized hum.
@@ -987,7 +995,8 @@ at another harmonic.
 \end{theorem}
 \begin{proof}
 $P[k_0]=a_1a_2a_3$. Let $k\ne k_0$. We show at most two of $k,2k,3k$ are harmonic
-bins, so $P[k]\le A\cdot A\cdot\varepsilon<a_1a_2a_3$.
+bins, so $P[k]\le A\cdot A\cdot\varepsilon<a_1a_2a_3$ (note $\varepsilon<A$, since
+$\varepsilon A^2<a_1a_2a_3\le A^3$).
 If $k_0\nmid k$, then $k$ itself is not a harmonic bin.
 If $k=rk_0$ with $r\ge2$, then $3k=3rk_0\ge6k_0>Hk_0$, so $3k$ is not a harmonic bin.
 \end{proof}
@@ -996,7 +1005,7 @@ If $k=rk_0$ with $r\ge2$, then $3k=3rk_0\ge6k_0>Hk_0$, so $3k$ is not a harmonic
 A whistle is nearly a pure sinusoid: $H=1$. Then $P[k_0]=a_1\varepsilon^2$, but also
 $P[k_0/2]=\varepsilon\cdot a_1\cdot\varepsilon$ when $k_0$ is even, a tie that noise
 breaks at random, so a subharmonic can win. The code therefore only lets a bin win if
-$M_k\ge\theta\max_jM_j$ with $\theta=0.1$. If $\varepsilon<\theta A$, the admissible
+$M_k\ge\theta\max\{M_j : j\text{ in the 80--1{,}200 Hz search range}\}$ with $\theta=0.1$. If $\varepsilon<\theta A$, the admissible
 bins are harmonic bins, and the subharmonics are excluded
 (Exercise~\ref{ex:floor}).
 \end{remark}
@@ -1051,10 +1060,11 @@ $24.25\times6.125\approx148.5$ Hz.
 \begin{connection}
 \textbf{Code connection.} \code{harmonic\_product} computes $P$ for all bins at once:
 \code{hps *= spectrum[..., : h * n\_bins : h]} reads bins $0,h,2h,\dots$, which is
-$M_{hk}$. \code{track\_pitch} zeroes candidates below
-\code{fundamental\_floor} $=0.1$ of the loudest bin before the \code{argmax}.
-\code{refine\_peaks} first climbs to the local maximum (so $\beta\ge\alpha,\gamma$ and
-$\abs\delta\le\frac12$), then applies Lemma~\ref{lem:vertex} to
+$M_{hk}$. \code{track\_pitch} zeroes candidates outside 80--1{,}200 Hz or below
+\code{fundamental\_floor} $=0.1$ of the loudest bin in that range, before the \code{argmax}.
+\code{refine\_peaks} first climbs, at most 8 bins, to the local maximum (so
+$\beta\ge\alpha,\gamma$ and $\abs\delta\le\frac12$), uses $\delta=0$ if
+$\alpha-2\beta+\gamma\ge0$, and otherwise applies Lemma~\ref{lem:vertex} to
 \code{np.log(spectrum + 1e-12)}.
 \end{connection}
 
@@ -1081,11 +1091,11 @@ kind of voice would do this?
 % =====================================================================
 \section{Notes in the Singer's Own Tuning}\label{sec:notes}
 \usedin{\code{hz\_to\_midi}, \code{estimate\_detune}, \code{segment\_notes},
-\code{analyze}. Slide 15.}
+\code{analyze}. Slides 19 and 20.}
 
 We now have one pitch per frame, 100 a second. Turning them into notes means taking a
 logarithm and rounding, but people are rarely tuned to A440, and someone 45 cents
-sharp sits right on the rounding boundary. A circular mean finds their tuning.
+sharp sits within 5 cents of the rounding boundary (50 cents). A circular mean finds their tuning.
 
 \subsection{Theory}
 
@@ -1142,15 +1152,19 @@ rounds to $n_t+j$.
 The common integer $j$ is harmless: it is a transposition, and the matcher of
 Lesson~\ref{sec:match} ignores those.
 
-Finally, frames become notes: a run of identical rounded values shorter than 80 ms
-(8 frames) is a slide between notes and is dropped, and a note equal to the previous
-one only counts as new if at least 30 ms (3 frames) of silence separates them.
+Finally, frames become notes. A frame is \emph{unpitched} if its RMS is below 0.02 after
+the recording is DC-removed and scaled to peak 1, or if its refined pitch falls outside
+80--1{,}200 Hz. A run of identical rounded values shorter than 8 frames (80 ms of steady
+pitch) is a slide between notes and is dropped. A note equal to the previous one only
+counts as new if at least 3 consecutive unpitched frames separate them. A frame is
+unpitched only if all 40 ms of it lie inside the silence, so that takes about 60 ms of
+real silence.
 
 \subsection{Practice: by hand}
 
 \begin{example}[A sharp singer]
-Six frames hum B3 D4 A3 B3 D4 A3 (59, 62, 57, 59, 62, 57) about 45 cents sharp with a
-little wobble: $m=(59.40,62.48,57.53,59.44,62.37,57.47)$. Naive rounding gives
+One typical frame from each of six hummed notes, B3 D4 A3 B3 D4 A3 (59, 62, 57, 59,
+62, 57), sung about 45 cents sharp with a little wobble: $m=(59.40,62.48,57.53,59.44,62.37,57.47)$. Naive rounding gives
 $(59,62,\mathbf{58},59,62,57)$: the third note is wrong. The detune is
 $d\approx0.448$, and $\round(m-d)=(59,62,57,59,62,57)$: all correct.
 \end{example}
@@ -1168,7 +1182,8 @@ frames. \code{estimate\_detune} is literally
 np.angle(np.mean(np.exp(2j * np.pi * voiced))) / (2 * np.pi)
 \end{lstlisting}
 \code{analyze}
-rounds \code{m - detune}, and \code{segment\_notes} applies the 80 ms and 30 ms rules.
+rounds \code{m - detune}, and \code{segment\_notes} applies the 8-frame and 3-unpitched-frame rules (the second
+needs about 60 ms of real silence).
 The test suite hums every song 40 cents sharp to exercise Theorem~\ref{thm:detune}.
 \end{connection}
 
@@ -1193,8 +1208,7 @@ rounded wrongly even after correction. Where does the proof break?
 
 % =====================================================================
 \section{Matching in Any Key}\label{sec:match}
-\usedin{\code{rank\_songs}, \code{match\_song}, \code{DEFAULT\_TOLERANCE}. Slides 16
-and 17.}
+\usedin{\code{rank\_songs}, \code{match\_song}, \code{DEFAULT\_TOLERANCE}. Slide 21.}
 
 The last step compares the hummed notes with the twelve songs, ignoring key. It is
 geometry: all keys of a song form a line, and the error is the distance to that line,
@@ -1257,7 +1271,9 @@ Otherwise $E(s,s')\le E(s,x)+E(x,s')\le2\tau$.
 With tolerance $\tau=0.5$, Corollary~\ref{cor:sep} needs distances above 1. The nine
 6-note songs are at least $1.5$ apart (Epona's Song and Requiem of Spirit are the
 closest pair), so no 6-note window can match two of them. Across lengths, Requiem is
-$1.17$ from a 6-note stretch of Bolero of Fire, and the corollary does not apply. In
+$1.17$ from a 6-note stretch of Bolero of Fire. That exceeds $2\tau=1$, but the
+corollary needs equal lengths, and an 8-note hum's six-note stretch can sit further
+from Bolero's than the whole hum does; Exercise~\ref{ex:mixed} works out how far. In
 fact exactly one hum is within tolerance of both: Bolero with its seventh note sung as
 F4 instead of A4, in any key, is exactly $0.5$ from Bolero (one note off by 4, over 8
 notes) and exactly $0.5$ from Requiem (its middle six notes have one note off by 3).

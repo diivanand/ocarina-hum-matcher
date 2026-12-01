@@ -45,7 +45,9 @@ class DetectorConfig:
     fundamental_floor: float = 0.1  # fundamental must reach 10% of the loudest bin
     silence_rms: float = 0.02  # relative to the recording's peak
     min_note_seconds: float = 0.08  # shorter runs are slides or wobble
-    min_rest_seconds: float = 0.03  # a rest this long separates repeated notes
+    # Repeated notes need this many seconds of unpitched frames between them. Each
+    # 40 ms frame must fit inside the silence, so that takes about 60 ms of real quiet.
+    min_rest_seconds: float = 0.03
 
     def frame_length(self, sample_rate: int) -> int:
         return round(self.frame_seconds * sample_rate)

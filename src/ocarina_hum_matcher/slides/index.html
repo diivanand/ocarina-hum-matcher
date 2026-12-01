@@ -6,7 +6,7 @@
 <title>Hearing Zelda's Lullaby</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
 window.MathJax = {
   tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]] },
@@ -122,6 +122,15 @@ b { font-weight: 600; }
 .where .done button { color: var(--text); }
 .where [aria-current="step"] { color: var(--bg); background: var(--gold); }
 .where button:hover { border-color: var(--gold); }
+.where li.line { flex: 1 1 100%; }
+.where li.line::before { content: none; }
+.where .line code { font: 500 12.5px/1.4 var(--font-mono); color: var(--gold); }
+
+/* Pseudocode, in the style of Dasgupta, Papadimitriou and Vazirani's Algorithms: bold keywords */
+.pseudo { margin: 0; font: 400 clamp(12.5px, 1.02vw, 14.5px)/1.65 var(--font-mono); color: var(--text); white-space: pre; overflow-x: auto; }
+.pseudo b { font-weight: 600; }
+.pseudo .fn { color: var(--gold); }
+.stages button[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 
 .panel {
   background: var(--panel);
@@ -296,13 +305,12 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width
 <body>
 <main class="deck" id="deck" aria-live="polite">
 
-<!-- ======================= PART 1: THE TALK (20:00) ======================= -->
-
-<!-- 1 -->
-<section class="slide active" data-part="talk" data-budget="40" data-notes="In Ocarina of Time you play songs on a five-note ocarina, and the Switch 2 remake lets you hum them into the microphone instead. In the next 20 minutes we rebuild that recognizer from scratch, the way the ocarina tool in this repo does it in about 300 lines of NumPy, and then we spend 10 minutes running it live. I'll assume linear algebra and nothing about signal processing. Press play: six notes, five possible pitches.">
+<!-- ======================= OPENING DEMO: start with the result ======================= -->
+<!-- 1 · title -->
+<section data-id="title" class="slide active" data-part="demo" data-budget="0" data-notes="In Ocarina of Time you play songs on a five-note ocarina, and the Switch 2 remake lets you hum them into the microphone instead. We'll start with the result: I'll hum into this laptop and it will name the song. Then 20 minutes rebuilding that recognizer from scratch, the way the ocarina tool in this repo does it in about 300 lines of NumPy: first the whole algorithm as pseudocode, then each line with the real code. Then back to the terminal to read its report and try to break it. I'll assume linear algebra and nothing about signal processing. Press play: six notes, five possible pitches. Presenter setup is in the appendix, {setup}.">
   <div class="inner">
     <div class="text">
-      <p class="eyebrow">Ocarina of Time · hum to play · 20 min talk + 10 min live demo</p>
+      <p class="eyebrow">Ocarina of Time · hum to play · demo first</p>
       <h1>Hum a song, and the computer names it</h1>
       <p class="lede">How the <code>ocarina</code> tool turns a few seconds of humming into one of 12 song names. There's no machine learning and no training data, just dot products, a change of basis, a matrix factorization and a distance.</p>
       <p class="muted">You need basic linear algebra. Everything about sound, we'll build from scratch.</p>
@@ -318,30 +326,124 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width
   </div>
 </section>
 
-<!-- 2 -->
-<section class="slide" data-part="talk" data-budget="50" data-notes="Here's the whole problem. The mic gives us an array of floats, 44,100 a second. Nowhere in that array is the word D4: pitch is a pattern in the numbers, not a value. We also can't care about key, because nobody hums at the ocarina's pitch. The algorithm is five stages, and the strip at the top of every slide shows which one we're in.">
+<!-- 2 · listen -->
+<section data-id="listen" class="slide demo" data-part="demo" data-budget="150" data-notes="Open with the payoff and don't explain yet. Hum about two notes a second and leave a short gap between repeated notes. The meter shows the level, the current frame's note and how many cents off it is: that's stages 3 and 4 running on one frame. The notes list grows as you hum. Recording stops by itself the moment a song matches, because every half second the CLI reanalyzes everything so far. Then it plays the song back, the way Link repeats your tune. Ask the room: how did it get from 44,100 numbers a second to a song name? That's the talk. If the mic misbehaves, use the bundled recording or {questions}.">
+  <div class="inner">
+    <div class="text">
+      <p class="eyebrow">Demo 1 · 2:30 · start with the result</p>
+      <h2>Hum into the microphone</h2>
+      <p class="lbl">Point at</p>
+      <ul class="points">
+        <li>The live meter: the level, the current frame's note and how many cents off it is: <code>pitch</code> and <code>tuning</code> on one frame. <button type="button" class="go" data-go="tuning"></button></li>
+        <li><code>notes:</code> grows as you hum, and recording stops by itself as soon as a song matches. Every 0.5 s it re-analyzes everything so far.</li>
+        <li>Then the ocarina answers, the way Link repeats your tune.</li>
+      </ul>
+      <p class="lbl">Tips</p>
+      <ul class="points">
+        <li>About two notes a second, with a short gap between repeated notes. Any key is fine.</li>
+        <li>If nothing is heard, run <code>ocarina devices</code>, then add <code>--device N</code>.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <div class="cmd"><code>ocarina listen --plot live.png</code></div>
+      <pre class="out">Listening for up to 12 s. Hum, sing or whistle a song (Ctrl+C stops).
+   2.9s [██████····]  -24 dB    A3  +8¢   notes: B3 D4 A3 B3 D4 A3
+Recorded 3.0 s at 48000 Hz.
+
+Detected 6 notes: B3 D4 A3 B3 D4 A3   (tuning +8 cents)
+
+<b>Matched: Zelda's Lullaby</b>  (avg error 0.00 semitones; you sang 12.0 semitones below the ocarina)
+…
+Saved the report to live.png
+Playing Zelda's Lullaby on the ocarina...</pre>
+      <p class="lbl">Fallback: no mic, or too noisy</p>
+      <div class="cmd"><code>ocarina identify ~/path/to/ocarina-hum-matcher/examples/zeldas-lullaby-hum.wav --play</code></div>
+      <p class="cap">…or the in-browser version on <span data-ref="questions"></span>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · songbook -->
+<section data-id="songbook" class="slide demo" data-part="demo" data-budget="60" data-notes="Start with the instrument. ocarina songs lists the twelve songs as notes from the five-note scale. ocarina play takes any unique fragment of a name and plays it on a synthesized ocarina, which is nearly a pure sine with a little second and third harmonic. If you like, show that an ambiguous fragment such as song is an error that lists the candidates.">
+  <div class="inner">
+    <div class="text">
+      <p class="eyebrow">Demo 2 · 1:00</p>
+      <h2>The instrument</h2>
+      <p class="lbl">Point at</p>
+      <ul class="points">
+        <li>Every song uses only the five notes D4 F4 A4 B4 D5, and is 5 to 8 notes long. That's the L on <span data-ref="match"></span>. <button type="button" class="go" data-go="match"></button></li>
+        <li>Songs are data: tuples of MIDI numbers in <code>songs.py</code>.</li>
+        <li><code>play</code> resolves fragments: <code>lullaby</code>, <code>storms</code>, <code>bolero</code>. The synthesized ocarina is almost a pure sine, harmonics (1, 0.12, 0.04). <button type="button" class="go" data-go="sound"></button></li>
+      </ul>
+    </div>
+    <div class="panel">
+      <div class="cmd"><code>ocarina songs</code></div>
+      <pre class="out">Regular songs
+  Zelda's Lullaby      B4 D5 A4 B4 D5 A4
+  Epona's Song         D5 B4 A4 D5 B4 A4
+  …
+Warp (temple) songs
+  Minuet of Forest     D4 D5 B4 A4 B4 A4
+  …</pre>
+      <div class="cmd"><code>ocarina play lullaby</code></div>
+      <pre class="out">Zelda's Lullaby: B4 D5 A4 B4 D5 A4
+Playing Zelda's Lullaby on the ocarina...</pre>
+      <p class="cap">Optional: <code>ocarina play song</code> fails with exit code 2 and lists the 5 songs it could mean.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · known -->
+<section data-id="known" class="slide demo" data-part="demo" data-budget="90" data-notes="Before trusting a microphone, test with an input whose answer we know. synth writes a hummed Song of Storms 10 semitones below the ocarina. identify runs the same analysis as listen on a WAV. Point out that the detected notes are E3 G3 E4 and not D4 F4 D5, yet the error is exactly zero: that's the key-shift line from {match}. The Closest songs list is the bar chart from that slide. The exit code is 0 for a match, 1 for no match and 2 for an error, so it scripts well. The 24 song tests do the same round trip for every song, forwards and backwards. Leave the hows as teasers: the talk answers each one.">
+  <div class="inner">
+    <div class="text">
+      <p class="eyebrow">Demo 3 · 1:30</p>
+      <h2>A known input, end to end</h2>
+      <p class="lbl">Point at</p>
+      <ul class="points">
+        <li>The notes are E3 G3 E4, not D4 F4 D5: the hum is 10 semitones lower, and the error is still 0.00. That's the key-shift line. <button type="button" class="go" data-go="match"></button></li>
+        <li><code>tuning +0 cents</code>: synth hums exactly in tune. Demo 5 changes that. <button type="button" class="go" data-go="tuning"></button></li>
+        <li>"Closest songs" is the bar chart from <span data-ref="match"></span>, and the runner-up is 2.33 away.</li>
+        <li>Exit codes: 0 means a match, 1 no match, 2 an error. The 24 song tests do the same synth-then-identify round trip in Python (9.6 semitones down, with noise), for every song, forwards and backwards.</li>
+      </ul>
+      <p class="muted">Each "how?" here is answered in the talk; the buttons jump to the slide.</p>
+    </div>
+    <div class="panel">
+      <div class="cmd"><code>ocarina synth storms storms.wav --transpose -10</code></div>
+      <div class="cmd"><code>ocarina identify storms.wav --play --plot report.png</code></div>
+      <pre class="out">Wrote Song of Storms (hum, transposed -10 semitones) to storms.wav
+Detected 6 notes: E3 G3 E4 E3 G3 E4   (tuning +0 cents)
+
+<b>Matched: Song of Storms</b>  (avg error 0.00 semitones; you sang 10.0 semitones below the ocarina)
+
+Closest songs:
+  Song of Storms        0.00  &lt;- match
+  Saria's Song          2.33
+  Sun's Song            2.33
+Saved the report to report.png
+Playing Song of Storms on the ocarina...</pre>
+      <div class="cmd"><code>echo $?</code></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= THE TALK (20:00): the pseudocode, then each line with its code ======================= -->
+<!-- 5 · problem -->
+<section data-id="problem" class="slide" data-part="talk" data-budget="40" data-notes="Here's the whole problem. The mic gives us an array of floats, 44,100 a second. Nowhere in that array is the word D4: pitch is a pattern in the numbers, not a value. We also can't care about key, because nobody hums at the ocarina's pitch. The algorithm is five short functions, and the next slide shows all of them as pseudocode.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">The problem</p>
       <h2>In: 44,100 numbers a second. Out: one of 12 names.</h2>
-      <ul class="points">
-      </ul>
       <dl class="terms">
         <dt>Signal</dt><dd>A quantity that changes over time. Here it's air pressure at the microphone.</dd>
         <dt>Sample</dt><dd>One measurement of the signal: a single float.</dd>
-        <dt>Sample rate \(f_s\)</dt><dd>Samples per second. Ours is 44,100, so three seconds of humming is an array of about 130,000 floats, and that's all we get.</dd>
+        <dt>Sample rate \(f_s\)</dt><dd>Samples per second. These slides use 44,100, so three seconds of humming is an array of about 130,000 floats, and that's all we get. (Laptop mics often record at 48,000; the code sets frame sizes in milliseconds, so everything scales.)</dd>
       </dl>
       <ul class="points">
         <li>No entry says "D4". The pitch is in <i>how the numbers repeat</i>, so we have to compute it.</li>
         <li>People hum low, high, sharp or flat, so the answer must not depend on key.</li>
       </ul>
-      <ol class="stages" aria-label="The five stages, each links to its slides">
-        <li><button type="button" data-go="5"><span class="n">1</span><b>Frames</b><span>cut the array into 40 ms vectors</span><i>5</i></button></li>
-        <li><button type="button" data-go="6"><span class="n">2</span><b>Spectrum</b><span>how much of each frequency is in a frame</span><i>6–12</i></button></li>
-        <li><button type="button" data-go="13"><span class="n">3</span><b>Pitch</b><span>which frequency is the note</span><i>13–14</i></button></li>
-        <li><button type="button" data-go="15"><span class="n">4</span><b>Notes</b><span>100 pitches a second become a few notes</span><i>15</i></button></li>
-        <li><button type="button" data-go="16"><span class="n">5</span><b>Song</b><span>the nearest of 12 songs, in any key</span><i>16</i></button></li>
-      </ol>
+      <p class="muted">Next: the whole algorithm on one slide, as pseudocode. Every slide after it explains a line or two.</p>
     </div>
     <figure class="panel">
       <canvas id="raw" style="height:220px" aria-label="Waveform of a hummed Zelda's Lullaby"></canvas>
@@ -354,8 +456,31 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width
   </div>
 </section>
 
-<!-- 3 -->
-<section class="slide" data-part="talk" data-budget="75" data-stage="0" data-notes="Two facts about sound are all we need. One: pitch is how often the wave repeats, and it's multiplicative, so an octave doubles it and a semitone multiplies by about 1.06. Two: a voice is a sum of sines at whole multiples of the fundamental, called harmonics. Toggle them: the shape changes but the repeat length doesn't. Now turn off 1x and leave 2x and 3x on: there's no f0 component at all, yet the pattern still repeats every 1/f0, and you still hear the same note. Turn on only 2x: now it really is an octave higher. That's the octave error we must avoid on slide 13.">
+<!-- 6 · algorithm -->
+<section data-id="algorithm" class="slide" data-part="talk" data-budget="75" data-notes="Here is the whole algorithm on one slide, as pseudocode in the style of the Dasgupta, Papadimitriou and Vazirani Algorithms book. identify is the main loop: clean up the recording, cut it into frames, find each frame's pitch, turn hertz into note numbers, correct for the singer's tuning, round, group frames into notes, and match. Click through the four helpers on the left: pitch finds a frame's fundamental from its spectrum, tuning measures how sharp or flat the singer is, notes turns 100 pitches a second into a melody, and match compares the melody with every song in every key. Every slide from here explains one or two of these lines and then shows the real Python that runs them. The strip at the top of each slide says which function and line we're on, and clicking it comes back here.">
+  <div class="inner">
+    <div class="text">
+      <p class="eyebrow">The algorithm · on one slide</p>
+      <h2>Five short functions, in pseudocode</h2>
+      <p><code>identify</code> is the main loop, and the other four do the work. From here on, each slide takes a line or two of this pseudocode and then shows the real Python that runs it.</p>
+      <ol class="stages" aria-label="The five functions: each shows its pseudocode">
+        <li><button type="button" data-fn-show="identify"><span class="n">1</span><b>identify</b><span>recording in, song name out: the main loop</span><i data-ref="frames" data-bare></i></button></li>
+        <li><button type="button" data-fn-show="pitch"><span class="n">2</span><b>pitch</b><span>one frame's fundamental frequency, from its spectrum</span><i data-ref="sound" data-to="refine" data-bare></i></button></li>
+        <li><button type="button" data-fn-show="tuning"><span class="n">3</span><b>tuning</b><span>how sharp or flat the singer is: a circular mean</span><i data-ref="tuning" data-bare></i></button></li>
+        <li><button type="button" data-fn-show="notes"><span class="n">4</span><b>notes</b><span>100 pitches a second become a melody</span><i data-ref="notes" data-bare></i></button></li>
+        <li><button type="button" data-fn-show="match"><span class="n">5</span><b>match</b><span>the nearest of 12 songs, in any key</span><i data-ref="match" data-bare></i></button></li>
+      </ol>
+      <p class="muted">Notation: notes are MIDI numbers (A4 = 69, +1 per semitone, +12 per octave). r is the sample rate. <i>none</i> marks a frame with no pitch and stays <i>none</i> through every step.</p>
+    </div>
+    <figure class="panel">
+      <pre class="pseudo" id="pseudo"></pre>
+      <p class="cap">Pseudocode in the style of Dasgupta, Papadimitriou and Vazirani's <i>Algorithms</i>. The number after a line is the slide that explains it.</p>
+    </figure>
+  </div>
+</section>
+
+<!-- 7 · sound -->
+<section data-id="sound" class="slide" data-part="talk" data-budget="75" data-fn="pitch" data-line="Output: its fundamental frequency f₀ in Hz. What is f₀?" data-notes="Two facts about sound are all we need. One: pitch is how often the wave repeats, and it's multiplicative, so an octave doubles it and a semitone multiplies by about 1.06. Two: a voice is a sum of sines at whole multiples of the fundamental, called harmonics. Toggle them: the shape changes but the repeat length doesn't. Now turn off 1x and leave 2x and 3x on: there's no f0 component at all, yet the pattern still repeats every 1/f0, and you still hear the same note. Turn on only 2x: now it really is an octave higher. That's the octave error we must avoid on {hps}.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Sound · from scratch</p>
@@ -397,8 +522,8 @@ tone = sum(a * np.sin((k + 1) * phase) for k, a in enumerate(amps))</pre></figur
   </div>
 </section>
 
-<!-- 4 -->
-<section class="slide" data-part="talk" data-budget="75" data-stage="0" data-notes="Before any algorithm, two terms we'll use constantly. The time domain is the signal as a list of values over time: the standard basis, one coordinate per instant. The frequency domain is the same signal written as a sum of sinusoids, each with an amplitude and a phase. The Fourier transform is just the change of coordinates between the two, and like any change of basis it loses nothing. On the right, the top line is the time domain: it's the sum of the three sinusoids below it. The bottom plot is the frequency domain. Drag the phase of the second harmonic: the waveform changes shape a lot, but the amplitudes, and the pitch you'd hear, don't change. That's why the code throws phase away and keeps only magnitudes.">
+<!-- 8 · domains -->
+<section data-id="domains" class="slide" data-part="talk" data-budget="70" data-fn="pitch" data-line="X = |FFT(Hann · v)|, zero-padded to M ≥ 4N points. What is a spectrum?" data-notes="Before any algorithm, two terms we'll use constantly. The time domain is the signal as a list of values over time: the standard basis, one coordinate per instant. The frequency domain is the same signal written as a sum of sinusoids, each with an amplitude and a phase. The Fourier transform is just the change of coordinates between the two, and like any change of basis it loses nothing. On the right, the top line is the time domain: it's the sum of the three sinusoids below it. The bottom plot is the frequency domain. Drag the phase of the second harmonic: the waveform changes shape a lot, but the amplitudes, and the pitch you'd hear, don't change. That's why the code throws phase away and keeps only magnitudes.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Sound · two descriptions</p>
@@ -407,7 +532,7 @@ tone = sum(a * np.sin((k + 1) * phase) for k, a in enumerate(amps))</pre></figur
         <dt>Time domain</dt><dd>The signal as its value at each instant: \(x(t)\), or samples \(x_0, \ldots, x_{N-1}\). In coordinates, it's the standard basis: one basis vector per instant.</dd>
         <dt>Sinusoid</dt><dd>\(a\cos(2\pi f t + \varphi)\): a frequency f, an <b>amplitude</b> a (how big) and a <b>phase</b> φ (where its peaks sit in time).</dd>
         <dt>Frequency domain</dt><dd>The same signal as a recipe of sinusoids: an amplitude and a phase for each frequency. The amplitudes plotted against frequency are the <b>spectrum</b>.</dd>
-        <dt>Fourier transform</dt><dd>The change of coordinates from the time domain to the frequency domain. It's invertible, so nothing is lost. The <b>DFT</b> is the version for N samples (slides 6–7).</dd>
+        <dt>Fourier transform</dt><dd>The change of coordinates from the time domain to the frequency domain. It's invertible, so nothing is lost. The <b>DFT</b> is the version for N samples (<span data-ref="probe" data-to="dft"></span>).</dd>
       </dl>
       <ul class="points">
         <li>Pitch is hard to read off a wiggly line but easy to read off the spectrum: a row of peaks at \(f_0, 2f_0, 3f_0\).</li>
@@ -426,18 +551,18 @@ tone = sum(a * np.sin((k + 1) * phase) for k, a in enumerate(amps))</pre></figur
   </div>
 </section>
 
-<!-- 5 -->
-<section class="slide" data-part="talk" data-budget="50" data-stage="1" data-notes="The song changes pitch, but within a few tens of milliseconds a hum holds one note. So every 10 ms we grab the next 40 ms. The frames overlap, and there are 100 a second. At 44.1 kHz a frame is 1,764 numbers: a vector. From here until slide 14, everything is a function of one frame vector. Drag the slider: the gold bar is the current frame, and the other bars are its neighbours, each 10 ms later.">
+<!-- 9 · frames -->
+<section data-id="frames" class="slide" data-part="talk" data-budget="50" data-fn="identify" data-line="cut x into frames v[1 … T]: N = 0.04·r samples each, one every 0.01·r samples" data-notes="The song changes pitch, but within a few tens of milliseconds a hum holds one note. So every 10 ms we grab the next 40 ms. The frames overlap, and there are 100 a second. At 44.1 kHz a frame is 1,764 numbers: a vector. From here until {refine}, everything is a function of one frame vector. Drag the slider: the gold bar is the current frame, and the other bars are its neighbours, 10 ms apart.">
   <div class="inner">
     <div class="text">
-      <p class="eyebrow">Frames · stage 1</p>
+      <p class="eyebrow">Frames · the first line of identify</p>
       <h2>Cut the recording into 40 ms frames. Each one is a vector.</h2>
       <ul class="points">
         <li>The pitch changes over the song but holds for tens of milliseconds. So every 10 ms (the <b>hop</b>) we take the next 40 ms (a <b>frame</b>). Frames overlap, and there are 100 a second.</li>
         <li>At \(f_s = 44{,}100\) a frame has \(N = 1{,}764\) samples: a vector \(x \in \mathbb{R}^{1764}\). 40 ms holds 3+ periods of our lowest pitch, 80 Hz.</li>
-        <li>Every step until slide 14 is a function of one frame vector. The question for each one: what is its \(f_0\)?</li>
+        <li>Then <code>pitch(v)</code> runs on each frame vector, through <span data-ref="refine"></span>. The question for each one: what is its \(f_0\)? The code does every frame at once: each is a row of one matrix.</li>
       </ul>
-      <figure class="code"><figcaption>recognizer.py · track_pitch</figcaption><pre>frame, hop = config.frame_length(rate), config.hop_length(rate)
+      <figure class="code"><figcaption>recognizer.py · track_pitch</figcaption><pre>frame, hop = config.frame_length(sample_rate), config.hop_length(sample_rate)
 <span class="c"># frame = 1764 samples, hop = 441 samples</span>
 frames = sliding_window_view(signal, frame)[::hop]
 <span class="c"># shape (n_frames, 1764): a strided view of signal, nothing copied</span>
@@ -454,8 +579,8 @@ voiced = np.sqrt(np.mean(frames**2, axis=1)) &gt;= config.silence_rms</pre></fig
   </div>
 </section>
 
-<!-- 6 -->
-<section class="slide" data-part="talk" data-budget="80" data-stage="2" data-notes="This is the key idea of the talk. We want to know how much of frequency f is in the frame. Make a probe vector, a cosine at f sampled at the same instants, and take the dot product. Start the probe at 120 Hz: the middle plot is the element-wise product, gold where it's positive and blue where it's negative. They cancel and the sum is near zero. Now drag to 147 Hz, the hum's fundamental: the probe stays in step, the products are all on one side, and the score spikes. There are also spikes at 294 and 440: those are the harmonics. A cosine alone would miss a sine shifted by a quarter period, so we also use a sine probe and take the length of the pair. Complex numbers are just the bookkeeping for that pair.">
+<!-- 10 · probe -->
+<section data-id="probe" class="slide" data-part="talk" data-budget="75" data-fn="pitch" data-line="X = |FFT(Hann · v)|, zero-padded to M ≥ 4N points" data-notes="This is the key idea of the talk. We want to know how much of frequency f is in the frame. Make a probe vector, a cosine at f sampled at the same instants, and take the dot product. Start the probe at 120 Hz: the middle plot is the element-wise product, gold where it's positive and blue where it's negative. They cancel and the sum is near zero. Now drag to 147 Hz, the hum's fundamental: the probe stays in step, the products are all on one side, and the score spikes. There are also spikes at 294 and 440: those are the harmonics. A cosine alone would miss a sine shifted by a quarter period, so we also use a sine probe and take the length of the pair. Complex numbers are just the bookkeeping for that pair.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Spectrum · the key idea</p>
@@ -482,8 +607,8 @@ score = abs(x @ np.exp(-2j * np.pi * f * n / fs))</pre></figure>
   </div>
 </section>
 
-<!-- 7 -->
-<section class="slide" data-part="talk" data-budget="75" data-stage="2" data-notes="Now do every probe at once. Pick N probe frequencies on a grid, k cycles per frame for k from 0 to N-1, and stack them as rows of a matrix F. Then all N scores are one matrix-vector product, X = F x: that's the discrete Fourier transform. The rows are orthogonal. Drag j and k apart: the N terms of their inner product are unit arrows that walk around a closed polygon and end where they started, which is the geometric series of a root of unity. Set j = k and they line up into length N. So F-star F is N times the identity: F is unitary up to a factor of N, and F over root N is a genuine rotation of complex N-space. That gives the inverse for free, conjugate transpose over N, and Parseval: energy is preserved.">
+<!-- 11 · dft -->
+<section data-id="dft" class="slide" data-part="talk" data-budget="70" data-fn="pitch" data-line="X = |FFT(Hann · v)|, zero-padded to M ≥ 4N points" data-notes="Now do every probe at once. Pick N probe frequencies on a grid, k cycles per frame for k from 0 to N-1, and stack them as rows of a matrix F. Then all N scores are one matrix-vector product, X = F x: that's the discrete Fourier transform. The rows are orthogonal. Drag j and k apart: the N terms of their inner product are unit arrows that walk around a closed polygon and end where they started, which is the geometric series of a root of unity. Set j = k and they line up into length N. So F-star F is N times the identity: F is root N times a unitary matrix, and F over root N is a genuine rotation of complex N-space. That gives the inverse for free, conjugate transpose over N, and Parseval: energy is preserved.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Spectrum · linear algebra</p>
@@ -491,7 +616,7 @@ score = abs(x @ np.exp(-2j * np.pi * f * n / fs))</pre></figure>
       <ul class="points">
         <li>Put the probes on a grid: row k of F oscillates k times across the frame, at frequency \(k f_s/N\). Then all N scores are one product, \(X = Fx\): the <b>discrete Fourier transform</b> (DFT). Each entry \(X_k\) is a frequency <b>bin</b>.</li>
         <li>The rows are <b>orthogonal</b>. For \(j \ne k\) the terms of \(\langle f_j, f_k\rangle\) are powers of \(r = e^{2\pi i (k-j)/N} \ne 1\), a root of unity (\(r^N = 1\)). They walk around a closed polygon and the geometric series sums to 0. Drag j and k.</li>
-        <li>So \(F^{*}F = N\,I\). F is unitary up to a factor of N, and \(F/\sqrt N\) is a rotation of \(\mathbb{C}^N\): the inverse is \(F^{*}/N\), and length is kept, \(\lVert x\rVert^2 = \tfrac1N\lVert X\rVert^2\) (Parseval).</li>
+        <li>So \(F^{*}F = N\,I\): F is \(\sqrt N\) times a unitary matrix, and \(F/\sqrt N\) is a rotation of \(\mathbb{C}^N\): the inverse is \(F^{*}/N\), and length is kept, \(\lVert x\rVert^2 = \tfrac1N\lVert X\rVert^2\) (Parseval).</li>
       </ul>
       <div class="math">\[ F_{kn} = e^{-2\pi i\,kn/N}, \qquad \langle f_j, f_k\rangle = \sum_{n=0}^{N-1} r^{n} = \frac{1-r^{N}}{1-r} = 0 \]</div>
       <figure class="code"><figcaption>Check it in NumPy</figcaption><pre>F = np.exp(-2j * np.pi * np.outer(n, n) / N)
@@ -515,16 +640,16 @@ np.fft.ifft(X)                              <span class="c"># (F*/N) X: the 1/N 
   </div>
 </section>
 
-<!-- 8 -->
-<section class="slide" data-part="talk" data-budget="70" data-stage="2" data-notes="Here's the assumption hiding inside the DFT. Every row of F repeats every N samples, so anything the DFT can represent repeats every N samples. In effect it treats your frame as one period of an endless loop. You can always do that with a finite list: tile it end to end. At 2 cycles per frame the copies join seamlessly and the spectrum is two clean spikes. Drag to 2.5: now there's a jump at every seam, and the spectrum smears out. That's leakage, which we fix on slide 11. The same is true in frequency: X repeats every N bins. The gold window is what fft stores, 0 to N−1; the blue window is the same N numbers centred. So the upper half of the stored array is the negative frequencies, which we read off on slide 10.">
+<!-- 12 · loop -->
+<section data-id="loop" class="slide" data-part="talk" data-budget="65" data-fn="pitch" data-line="X = |FFT(Hann · v)|, zero-padded to M ≥ 4N points" data-notes="Here's the assumption hiding inside the DFT. Every row of F repeats every N samples, so anything the DFT can represent repeats every N samples. In effect it treats your frame as one period of an endless loop. You can always do that with a finite list: tile it end to end. At 2 cycles per frame the copies join seamlessly and the spectrum is two clean spikes. Drag to 2.5: now there's a jump at every seam, and the spectrum smears out. That's leakage, which we fix on {window}. The same is true in frequency: X repeats every N bins. The gold window is what fft stores, 0 to N−1; the blue window is the same N numbers centred. So the upper half of the stored array is the negative frequencies, which we read off on {layout}.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Spectrum · the DFT's hidden assumption</p>
       <h2>The DFT sees a loop: periodic in time and in frequency</h2>
       <ul class="points">
         <li>Every row of F repeats every N samples: \(e^{-2\pi i k(n+N)/N} = e^{-2\pi i kn/N}\). So anything built from the rows, including x rebuilt from X, repeats too. The DFT treats your N samples as <b>one period of an endless loop</b>.</li>
-        <li>That's always possible: tile any finite list end to end and you get a periodic signal, its <b>periodic extension</b>. Nothing is lost. But if the end doesn't flow into the start, the loop has a jump the sound never had, and that jump causes leakage (slide 11).</li>
-        <li>The same holds in frequency: \(F_{k+N,\,n} = F_{kn}\), so \(X_{k+N} = X_k\). Frequencies k and k+N give identical samples (<b>aliasing</b>), so bins \(N/2 \ldots N-1\) are the same as \(-N/2 \ldots -1\): the negative frequencies of slide 10.</li>
+        <li>That's always possible: tile any finite list end to end and you get a periodic signal, its <b>periodic extension</b>. Nothing is lost. But if the end doesn't flow into the start, the loop has a jump the sound never had, and that jump causes leakage (<span data-ref="window"></span>).</li>
+        <li>The same holds in frequency: \(F_{k+N,\,n} = F_{kn}\), so \(X_{k+N} = X_k\). Frequencies k and k+N give identical samples (<b>aliasing</b>), so bins \(N/2 \ldots N-1\) are the same as \(-N/2 \ldots -1\): the negative frequencies of <span data-ref="layout"></span>.</li>
       </ul>
       <div class="math">\[ x_{n+N} = x_n, \qquad X_{k+N} = X_k \]</div>
       <figure class="code"><figcaption>Check it in NumPy</figcaption><pre>k = np.arange(-N, 2 * N)                           <span class="c"># three periods of k</span>
@@ -543,16 +668,16 @@ np.allclose(Xk, np.fft.fft(x)[k % N])              <span class="c"># True: X[k+N
   </div>
 </section>
 
-<!-- 9 -->
-<section class="slide" data-part="talk" data-budget="70" data-stage="2" data-notes="Why sinusoids and not some other orthogonal basis? Because they're the eigenvectors of shifting. Shift a sampled sinusoid by one sample and you get the same sinusoid times a phase. A circulant matrix, where each row is the previous row shifted, is a polynomial in the shift matrix, so the same basis diagonalizes it, and its eigenvalues are the DFT of its first column. Circulant matrices are exactly cyclic convolutions, so this is the convolution theorem. Look at the right heat map: F C F-inverse is diagonal for every kernel. Two payoffs for us. First, shift has eigenvalues of size 1, so if the note starts a bit later in the frame, only the phases change, and the magnitudes we keep stay put. Second, the same thing works in reverse: multiplying by a diagonal matrix in time is a convolution in frequency, which is slide 11.">
+<!-- 13 · circulant -->
+<section data-id="circulant" class="slide" data-part="talk" data-budget="65" data-fn="pitch" data-line="X = |FFT(Hann · v)|, zero-padded to M ≥ 4N points" data-notes="Why sinusoids and not some other orthogonal basis? Because they're the eigenvectors of shifting. Shift a sampled sinusoid by one sample and you get the same sinusoid times a phase. A circulant matrix, where each row is the previous row shifted, is a polynomial in the shift matrix, so the same basis diagonalizes it, and its eigenvalues are the DFT of its first column. Circulant matrices are exactly cyclic convolutions, so this is the convolution theorem. Look at the right heat map: F C F-inverse is diagonal for every kernel. Two payoffs for us. First, shift has eigenvalues of size 1, so if the note starts a bit later in the frame, only the phases change, and the magnitudes we keep stay put. Second, the same thing works in reverse: multiplying by a diagonal matrix in time is a convolution in frequency, which is {window}.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Spectrum · why sinusoids?</p>
       <h2>Fourier vectors diagonalize every shift-invariant matrix</h2>
       <ul class="points">
-        <li>Let S shift a vector by one sample, cyclically, since the DFT sees a loop (slide 8): \((Sx)_n = x_{n-1}\). Each Fourier vector is an eigenvector, \(S f_k = e^{-2\pi i k/N} f_k\): shifting a sinusoid only changes its phase.</li>
+        <li>Let S shift a vector by one sample, cyclically, since the DFT sees a loop (<span data-ref="loop"></span>): \((Sx)_n = x_{n-1}\). Each Fourier vector is an eigenvector. For \(v_k = (e^{2\pi i kn/N})_n\), column k of \(F^{-1}\) up to the factor 1/N, \(S v_k = e^{-2\pi i k/N} v_k\): shifting a sinusoid only changes its phase.</li>
         <li>A <b>circulant</b> matrix C, with each row the previous one shifted, is a polynomial in S, so the same basis <b>diagonalizes</b> it. Its eigenvalues are \(Fc\), the DFT of its first column. Circulants are cyclic convolutions, so this is the convolution theorem: \(c \circledast x \;\mapsto\; (Fc) \odot (Fx)\).</li>
-        <li>Payoff 1: a note that starts later in the frame changes only phases, \(|\lambda| = 1\), so \(|X|\), the only thing we keep, stays put. Payoff 2: the dual also holds, so multiplying by a window (a diagonal matrix) convolves the spectrum. That's slide 11.</li>
+        <li>Payoff 1: shifting a steady note in time changes only phases, \(|\lambda| = 1\) (exactly for a cyclic shift, nearly so for a windowed frame), so \(|X|\), the only thing we keep, stays put. Payoff 2: the dual also holds, so multiplying by a window (a diagonal matrix) convolves the spectrum. That's <span data-ref="window"></span>.</li>
       </ul>
       <div class="math">\[ S = F^{-1} \operatorname{diag}\bigl(e^{-2\pi i k/N}\bigr) F, \qquad C = F^{-1} \operatorname{diag}(Fc)\, F \]</div>
       <figure class="code"><figcaption>Check it in NumPy</figcaption><pre>C = scipy.linalg.circulant(c)                <span class="c"># c is the first column</span>
@@ -577,15 +702,15 @@ np.allclose(abs(np.fft.fft(np.roll(x, 5))), abs(np.fft.fft(x)))  <span class="c"
   </div>
 </section>
 
-<!-- 10 -->
-<section class="slide" data-part="talk" data-budget="70" data-stage="2" data-notes="Before using np.fft we have to read its output. Bin k is frequency k times fs over N. Bin 0 is the zero frequency, N times the mean. The first half holds positive frequencies. Past the middle the bins are negative frequencies, because e to the minus 2 pi i k n over N equals the same thing with k minus N: there's no difference on the sample grid. For even N, bin N/2 is the Nyquist frequency, half the sample rate, the fastest wiggle the samples can hold: plus-or-minus one every sample. Odd N has no such bin. For a real input the negative half is the complex conjugate of the positive half. Watch the phase dials mirror. So rfft returns only bins 0 to N/2 and does half the work. Our frames are real, and next_fast_len picks 7,200, which is even, so we get 3,601 bins from 0 Hz up to 22,050 Hz. Switch to the complex exponential: one bin, no mirror. Set k to N/2 with a real cosine: the bin is real and the phase is lost, because sine of pi n is zero.">
+<!-- 14 · layout -->
+<section data-id="layout" class="slide" data-part="talk" data-budget="70" data-fn="pitch" data-line="X = |FFT(Hann · v)|, zero-padded to M ≥ 4N points" data-notes="Before using np.fft we have to read its output. Bin k is frequency k times fs over N. Bin 0 is the zero frequency, N times the mean. The first half holds positive frequencies. Past the middle the bins are negative frequencies, because e to the minus 2 pi i k n over N equals the same thing with k minus N: there's no difference on the sample grid. For even N, bin N/2 is the Nyquist frequency, half the sample rate, the fastest wiggle the samples can hold: plus-or-minus one every sample. Odd N has no such bin. For a real input the negative half is the complex conjugate of the positive half. Watch the phase dials mirror. So rfft returns only bins 0 to N/2 and does half the work. Our frames are real, and next_fast_len picks 7,200, which is even, so we get 3,601 bins from 0 Hz up to 22,050 Hz. Switch to the complex exponential: one bin, no mirror. Set k to N/2 with a real cosine: the bin is real and the phase is lost, because sine of pi n is zero.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Spectrum · reading NumPy's output</p>
       <h2>What <code>fft</code> returns: one array, in a particular order</h2>
       <ul class="points">
         <li>Index k is frequency \(k f_s/N\). <b>Bin 0</b> is the zero frequency (DC): N times the mean, always real. Bins \(1 \ldots N/2-1\) are positive frequencies.</li>
-        <li>Bins past the middle are <b>negative frequencies</b> (slide 8): bin k means \(k-N\), since \(e^{-2\pi i kn/N} = e^{-2\pi i (k-N)n/N}\) on the sample grid. For even N, bin N/2 is the <b>Nyquist frequency</b> \(f_s/2\), the fastest wiggle samples can hold (±1 alternating). Odd N has no such bin. <code>fftfreq</code> labels the bins, and <code>fftshift</code> moves 0 to the middle.</li>
+        <li>Bins past the middle are <b>negative frequencies</b> (<span data-ref="loop"></span>): bin k means \(k-N\), since \(e^{-2\pi i kn/N} = e^{-2\pi i (k-N)n/N}\) on the sample grid. For even N, bin N/2 is the <b>Nyquist frequency</b> \(f_s/2\), the fastest wiggle samples can hold (±1 alternating). Odd N has no such bin. <code>fftfreq</code> labels the bins, and <code>fftshift</code> moves 0 to the middle.</li>
         <li>Real x gives \(X_{N-k} = \overline{X_k}\): the top half mirrors the bottom, and bins 0 and N/2 are real. So <code>rfft</code> returns only \(\lfloor N/2\rfloor + 1\) bins, for about half the work. A unit cosine at bin k gives \(|X_k| = N/2\), split between +k and −k.</li>
       </ul>
       <figure class="code"><figcaption>recognizer.py · magnitude_spectrum</figcaption><pre>n_fft = fft.next_fast_len(n * zero_pad, real=True)  <span class="c"># 7056 → 7200, even</span>
@@ -616,18 +741,18 @@ return spectrum, sample_rate / n_fft  <span class="c"># 6.125 Hz apart, 0 … 22
   </div>
 </section>
 
-<!-- 11 -->
-<section class="slide" data-part="talk" data-budget="55" data-stage="2" data-notes="The grid only has whole numbers of cycles per frame, and a hummed note almost never lands exactly on one. The DFT treats the frame as one period of a loop, so the top plot shows the seam where the loop restarts: a jump. That jump spreads energy into every bin. The fix is to fade the frame in and out with a Hann window. By slide 9, multiplying by a diagonal matrix in time is a convolution in frequency, and for Hann it's just three taps. The trade is a slightly wider peak for much quieter distant bins. Toggle Hann and watch the far bins drop.">
+<!-- 15 · window -->
+<section data-id="window" class="slide" data-part="talk" data-budget="55" data-fn="pitch" data-line="X = |FFT(Hann · v)|, zero-padded to M ≥ 4N points" data-notes="The grid only has whole numbers of cycles per frame, and a hummed note almost never lands exactly on one. The DFT treats the frame as one period of a loop, so the top plot shows the seam where the loop restarts: a jump. That jump spreads energy into every bin. The fix is to fade the frame in and out with a Hann window. By {circulant}, multiplying by a diagonal matrix in time is a convolution in frequency, and for Hann it's just three taps. The trade is a slightly wider peak for much quieter distant bins. Toggle Hann and watch the far bins drop.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Spectrum · windowing</p>
       <h2>Notes fall between grid lines: leakage, and the window that fixes it</h2>
       <ul class="points">
         <li>Bin k means exactly k cycles per frame. A hummed note rarely fits a whole number of cycles, so it isn't one basis vector, and its projection spreads over every bin: <b>leakage</b>.</li>
-        <li>The DFT treats the frame as one period of a loop (slide 8), and the loop has a jump at its seam. Fade the frame to 0 at both ends with the <b>Hann window</b> w. By slide 9, \(\operatorname{diag}(w)\) in time is a convolution in frequency, and for Hann it has only 3 taps:</li>
+        <li>The DFT treats the frame as one period of a loop (<span data-ref="loop"></span>), and the loop has a jump at its seam. Fade the frame to 0 at both ends with the <b>Hann window</b> w. By <span data-ref="circulant"></span>, \(\operatorname{diag}(w)\) in time is a convolution in frequency, and for Hann it has only 3 taps:</li>
       </ul>
       <div class="math">\[ \widehat{w \odot x} = \tfrac1N\, \hat w \circledast \hat x, \qquad \hat w = N\bigl(-\tfrac14,\ \tfrac12,\ -\tfrac14\bigr) \text{ at bins } -1, 0, 1 \]</div>
-      <p>The trade: the peak widens to ±2 bins, but far bins fall from −13 dB to −31 dB. A decibel is \(20\log_{10}\) of an amplitude ratio, so −20 dB is 10× smaller.</p>
+      <p>The trade: the peak widens to ±2 bins, but the worst leakage outside it drops from −13 dB to −31 dB, and distant bins drop much further. A decibel is \(20\log_{10}\) of an amplitude ratio, so −20 dB is 10× smaller.</p>
       <figure class="code"><figcaption>recognizer.py · magnitude_spectrum</figcaption><pre>frames * np.hanning(n)   <span class="c"># symmetric Hann: both ends exactly 0</span>
 <span class="c"># scipy.signal.get_window("hann", n) is the periodic variant;</span>
 <span class="c"># at n = 1764 the difference is negligible</span></pre></figure>
@@ -647,8 +772,8 @@ return spectrum, sample_rate / n_fft  <span class="c"># 6.125 Hz apart, 0 … 22
   </div>
 </section>
 
-<!-- 12 -->
-<section class="slide" data-part="talk" data-budget="60" data-stage="2" data-notes="Computing F x directly is N squared multiply-adds. With our padded N of 7,200 at 100 frames a second, that's 5 billion a second. The FFT is divide and conquer, exactly like merge sort: split into even and odd samples, do two half-size DFTs, and combine them with N/2 butterflies. That's T(N) = 2T(N/2) + O(N), so N log N. In matrix language F factors into log N sparse matrices, each with two nonzeros per row. SciPy also splits by 3 and 5, which is why the code pads to 7,200, a product of 2s, 3s and 5s. Drag log2 N to see the gap grow.">
+<!-- 16 · fft -->
+<section data-id="fft" class="slide" data-part="talk" data-budget="60" data-fn="pitch" data-line="X = |FFT(Hann · v)|, zero-padded to M ≥ 4N points" data-notes="Computing F x directly is N squared multiply-adds. With our padded N of 7,200 at 100 frames a second, that's 5 billion a second. The FFT is divide and conquer, exactly like merge sort: split into even and odd samples, do two half-size DFTs, and combine them with N/2 butterflies. That's T(N) = 2T(N/2) + O(N), so N log N. In matrix language F factors into log N sparse matrices, each with two nonzeros per row. SciPy also splits by 3 and 5, which is why the code pads to 7,200, a product of 2s, 3s and 5s. Drag log2 N to see the gap grow.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Spectrum · speed</p>
@@ -674,16 +799,16 @@ return spectrum, sample_rate / n_fft  <span class="c"># 6.125 Hz apart, 0 … 22
   </div>
 </section>
 
-<!-- 13 -->
-<section class="slide" data-part="talk" data-budget="65" data-stage="3" data-notes="Now we have a spectrum per frame: which peak is the note? The default sound here has a weak fundamental, which is common for low voices, and the tallest peak is 2f0, an octave too high. The harmonic product spectrum scores each candidate by multiplying the spectrum at f, 2f and 3f. Only the true fundamental has energy at all three, so it's an AND of three tests. In code it's the slice spectrum[: h*n_bins : h], which reads bins 0, h, 2h and so on. Then switch to Whistle and turn the floor off: a whistle is almost a pure sine, and a subharmonic can win on noise. The 10% floor stops that.">
+<!-- 17 · hps -->
+<section data-id="hps" class="slide" data-part="talk" data-budget="65" data-fn="pitch" data-line="k = argmax over k ∈ C of X[k]·X[2k]·X[3k]" data-notes="Now we have a spectrum per frame: which peak is the note? The default sound here has a weak fundamental, which is common for low voices, and the tallest peak is 2f0, an octave too high. The harmonic product spectrum scores each candidate by multiplying the spectrum at f, 2f and 3f. At the true fundamental all three land on harmonics, so it's an AND of three tests. In code it's the slice spectrum[: h*n_bins : h], which reads bins 0, h, 2h and so on. Then switch to Whistle and turn the floor off: a whistle is almost a pure sine, and a lower bin whose multiple lands on the whistle's wide peak can win instead. The 10% floor stops that.">
   <div class="inner">
     <div class="text">
-      <p class="eyebrow">Pitch · stage 3</p>
+      <p class="eyebrow">Pitch · which peak?</p>
       <h2>Which peak is the note? Multiply the evidence.</h2>
       <ul class="points">
-        <li>A hum has a peak at every harmonic. The tallest is often \(2f_0\): the octave error from slide 3.</li>
-        <li>The <b>harmonic product spectrum</b> scores each candidate f by \(|X(f)|\,|X(2f)|\,|X(3f)|\). Only the true \(f_0\) has a peak at all three, so it acts like an AND of three tests.</li>
-        <li>A guard: a whistle is nearly a pure sine, so 2f and 3f hold only noise and a subharmonic can win. A candidate must reach 10% of the loudest bin.</li>
+        <li>A hum has a peak at every harmonic. The tallest is often \(2f_0\): the octave error from <span data-ref="sound"></span>.</li>
+        <li>The <b>harmonic product spectrum</b> scores each candidate f by \(|X(f)|\,|X(2f)|\,|X(3f)|\). At the true \(f_0\) all three land on harmonics, so it acts like an AND of three tests. At \(f_0/2\) the first factor is near 0; at \(2f_0\) the factors are the weaker 2nd, 4th and 6th harmonics.</li>
+        <li>A guard: a whistle is nearly a pure sine, so 2f and 3f hold only noise, and a lower candidate whose 2f or 3f lands on the whistle's peak can win. So a candidate's own \(|X|\) must reach 10% of the loudest \(|X|\) between 80 and 1,200 Hz.</li>
       </ul>
       <div class="math">\[ P[k] = \prod_{h=1}^{3} \bigl|X[hk]\bigr| \]</div>
       <figure class="code"><figcaption>recognizer.py · harmonic_product</figcaption><pre>n_bins = spectrum.shape[-1] // harmonics  <span class="c"># 3601 // 3 = 1200</span>
@@ -708,8 +833,8 @@ for h in range(2, harmonics + 1):
   </div>
 </section>
 
-<!-- 14 -->
-<section class="slide" data-part="talk" data-budget="50" data-stage="3" data-notes="Resolution. Bins are fs over N apart: 25 Hz for a 40 ms frame. But down at D3, neighbouring semitones are under 9 Hz apart, so the nearest bin can be a whole semitone off. Two fixes. Zero-padding: append zeros to 7,200 samples, which samples the same smooth curve every 6 Hz. That's a finer grid, but no new information. Then fit a parabola through the top three bins and take its vertex, like sub-pixel peak finding in images. We fit on log magnitude because a windowed peak is close to a Gaussian, and the log of a Gaussian is exactly a parabola. Toggle 1,764 vs 7,200 points and watch the cents error.">
+<!-- 18 · refine -->
+<section data-id="refine" class="slide" data-part="talk" data-budget="50" data-fn="pitch" data-line="climb k to the top of its peak, then k = k + δ (parabola through log X)" data-notes="Resolution. Bins are fs over N apart: 25 Hz for a 40 ms frame. But down at D3, neighbouring semitones are under 9 Hz apart, so the nearest bin can be a whole semitone off. Two fixes. Zero-padding: append zeros to 7,200 samples, which samples the same smooth curve every 6 Hz. That's a finer grid, but no new information. Then fit a parabola through the top three bins and take its vertex, like sub-pixel peak finding in images. We fit on log magnitude because a windowed peak is close to a Gaussian, and the log of a Gaussian is exactly a parabola. Toggle 1,764 vs 7,200 points and watch the cents error.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Pitch · precision</p>
@@ -717,7 +842,8 @@ for h in range(2, harmonics + 1):
       <ul class="points">
         <li>Bins are \(f_s/N = 44{,}100/1{,}764 = 25\) Hz apart, but at D3 (147 Hz) neighbouring semitones are 8.7 Hz apart.</li>
         <li><b>Zero-padding</b> to 7,200 samples (the <code>n=n_fft</code> argument) samples the same smooth curve every 6.1 Hz. The grid is finer, but there's no new information.</li>
-        <li>Then fit a parabola through the top bin and its two neighbours and take the vertex: sub-pixel peak finding. We fit on log magnitude because a windowed peak is close to a Gaussian, whose log is exactly a parabola.</li>
+        <li>The HPS pick can sit a bin or two off the top of the \(f_0\) peak in \(|X|\), so first climb uphill, at most 8 bins: the padded Hann peak's half-width.</li>
+        <li>Then fit a parabola through the top bin and its two neighbours and take the vertex: sub-pixel peak finding. We fit on log magnitude because a windowed peak is close to a Gaussian, whose log is exactly a parabola. Below, \(\alpha, \beta, \gamma\) are \(\log|X|\) at bins \(k-1, k, k+1\), and \(\delta\) is the vertex's offset from k.</li>
       </ul>
       <div class="math">\[ \delta = \frac12\,\frac{\alpha - \gamma}{\alpha - 2\beta + \gamma}, \qquad \hat f = (k + \delta)\,\frac{f_s}{N_{\mathrm{fft}}} \]</div>
       <figure class="code"><figcaption>recognizer.py · refine_peaks (after a short hill-climb to the top)</figcaption><pre>left, here, right = (np.log(spectrum[rows, bins + d] + 1e-12)
@@ -740,19 +866,18 @@ offset = np.divide(0.5 * (left - right), curvature,
   </div>
 </section>
 
-<!-- 15 -->
-<section class="slide" data-part="talk" data-budget="65" data-stage="4" data-notes="We now have one frequency per frame, about 100 a second. Since semitones multiply, take a log: the MIDI formula makes a semitone +1 and A4 = 69, and then we round. But people aren't tuned to A440. Push the slider toward 50 cents and naive rounding splits frames between two notes. The fractional part is circular, so 0.99 is next to 0.01. Put each frame on the unit circle, average, and the angle of the mean is the singer's offset. That's one Fourier coefficient of the pitch distribution, the same phasor trick as slide 7. Finally, runs shorter than 80 ms are slides between notes and are dropped, and a repeated note only counts twice if there's a 30 ms gap.">
+<!-- 19 · tuning -->
+<section data-id="tuning" class="slide" data-part="talk" data-budget="60" data-fn="tuning" data-line="m[t] = 69 + 12·log₂(f[t] / 440);  d = tuning(m);  s[t] = round(m[t] − d)" data-notes="We now have one frequency per frame, about 100 a second. Since semitones multiply, take a log: the MIDI formula makes a semitone +1 and A4 = 69, and then we round. But people aren't tuned to A440. Push the slider toward 50 cents and naive rounding splits frames between two notes. The fractional part is circular, so 0.99 is next to 0.01. Put each frame on the unit circle, average, and the angle of the mean is the singer's offset. That's one Fourier coefficient of the pitch distribution, the same phasor trick as {dft}. Then the rounded per-frame notes go to the notes function, on the next slide.">
   <div class="inner">
     <div class="text">
-      <p class="eyebrow">Notes · stage 4</p>
+      <p class="eyebrow">Tuning · sharp or flat</p>
       <h2>From hertz to notes, in the singer's own tuning</h2>
       <ul class="points">
         <li>Semitones multiply, so take a log: \(m = 69 + 12\log_2(f/440)\). A semitone is now +1, and A4 is 69 (the MIDI numbering). Round to get a note.</li>
         <li>Few people hum in tune with A440. Someone 45 <b>cents</b> sharp (a cent is 1/100 of a semitone) sits near the rounding boundary, and their notes split.</li>
-        <li>The fractional part is circular (0.99 is next to 0.01). Put each frame on the unit circle and average: the angle of the mean is the tuning offset. Subtract it, then round.</li>
-        <li>Then frames become notes. Runs under 80 ms are slides and are dropped, and a repeated note needs a 30 ms gap.</li>
+        <li>The fractional part is circular (0.99 is next to 0.01). Put each of the V pitched frames on the unit circle and average: the angle of the mean is the tuning offset d. Subtract it, then round.</li>
       </ul>
-      <div class="math">\[ \text{detune} = \frac{1}{2\pi}\arg\Bigl(\frac1T\sum_{t} e^{2\pi i\, m_t}\Bigr) \]</div>
+      <div class="math">\[ d = \frac{1}{2\pi}\arg\Bigl(\frac1V\sum_{t\ \text{pitched}} e^{2\pi i\, m_t}\Bigr) \]</div>
       <figure class="code"><figcaption>recognizer.py · hz_to_midi, estimate_detune, analyze</figcaption><pre>midi = 69 + 12 * np.log2(frequencies / 440.0)  <span class="c"># NaN stays NaN</span>
 detune = np.angle(np.mean(np.exp(2j * np.pi * voiced))) / (2 * np.pi)
 track = [None if np.isnan(m) else int(round(m - detune)) for m in midi]</pre></figure>
@@ -768,15 +893,49 @@ track = [None if np.isnan(m) else int(round(m - detune)) for m in midi]</pre></f
   </div>
 </section>
 
-<!-- 16 -->
-<section class="slide" data-part="talk" data-budget="75" data-stage="5" data-notes="Last stage. A song is a short vector of note numbers. Humming it lower subtracts the same number from every entry, so all the keys of one song form a line along the all-ones vector. The distance from what you hummed to that line is the error. In L2 the best shift would be the mean; in L1 it's the median, so one wrong note can't drag the key off. Pick a song and try the four variants: in another key it's still a perfect match; one wrong note still matches; backwards, the same notes in reverse, is rejected. Songs of the same length are at least 1.5 apart and the tolerance is 0.5, so by the triangle inequality no hum can be within tolerance of two of them. Across lengths there is exactly one borderline case: Bolero with its seventh note sung as F4 is exactly 0.5 from both Bolero and Requiem, and ties go to the longer song, Bolero.">
+<!-- 20 · notes -->
+<section data-id="notes" class="slide" data-part="talk" data-budget="45" data-fn="notes" data-line="for each run of equal values in s: a note needs ≥ 8 frames; a repeat needs ≥ 3 unpitched frames first" data-notes="Now we have one rounded note number per frame, 100 a second. itertools.groupby cuts that list into runs of equal neighbours. Two rules turn runs into notes. A note must last 8 frames, 80 ms; anything shorter is a slide between notes or a wobble, and is skipped. And the same note twice in a row only counts twice if 3 unpitched frames separate them, or A A would read as one long A. Here's the catch: a frame is unpitched only if all 40 ms of it sit inside the silence. Drag the gap: at 50 ms only 2 frames fit, and the two A's merge; at 60 ms, 3 fit and they split. So the real rest you need is about 60 ms, not 30.">
   <div class="inner">
     <div class="text">
-      <p class="eyebrow">Song · stage 5</p>
+      <p class="eyebrow">Notes · from frames to a melody</p>
+      <h2>100 pitches a second become six notes</h2>
+      <ul class="points">
+        <li>Rounding gives each frame a note number or <i>none</i>. <code>itertools.groupby</code> cuts that list into <b>runs</b> of equal neighbours: <code>[57, 57, 57, None, 62]</code> gives 57 three times, None once, 62 once.</li>
+        <li><b>A note lasts at least 8 frames</b> (80 ms). Shorter runs are slides between notes and wobbles in the voice, so they're skipped.</li>
+        <li><b>The same note twice needs a rest</b> of 3 unpitched frames between, or A A would read as one long A. A frame is unpitched only if all 40 ms of it fit inside the silence, so the rest must be about <b>60 ms</b> of real quiet. Drag the gap.</li>
+      </ul>
+      <figure class="code"><figcaption>recognizer.py · segment_notes</figcaption><pre>for value, run in groupby(track):   <span class="c"># runs of equal neighbours</span>
+    length = sum(1 for _ in run)     <span class="c"># a run is an iterator</span>
+    if value is None:
+        rested = rested or length &gt;= min_rest_frames  <span class="c"># 3</span>
+    elif length &gt;= min_note_frames:                   <span class="c"># 8</span>
+        if rested or spans[-1].midi != value:
+            spans.append(Span(value, position, position + length))
+        else:  <span class="c"># the same note resumed after a wobble</span>
+            spans[-1] = spans[-1]._replace(stop=position + length)
+        rested = False
+    position += length</pre></figure>
+    </div>
+    <figure class="panel">
+      <canvas id="seg" style="height:250px" aria-label="Two hummed A3 notes, the 40 ms frames over the silent gap between them, and the note each frame gets"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="gap">silent gap</label><input type="range" id="gap" min="0" max="100" step="5" value="50"><output id="gap-out" for="gap">50 ms</output></div>
+      </div>
+      <p class="cap"><span class="key" style="background:var(--gold)"></span>a frame that touches a note, so it gets a pitch <span class="key" style="background:var(--sky)"></span>a frame wholly inside the silence: unpitched. Frames start every 10 ms; each is 40 ms long.</p>
+      <p class="readout" id="seg-out"></p>
+    </figure>
+  </div>
+</section>
+
+<!-- 21 · match -->
+<section data-id="match" class="slide" data-part="talk" data-budget="75" data-fn="match" data-line="c = median(w − s);  e[i] = mean |w − s − c|;  accept the best song if E ≤ 0.5" data-notes="Last stage. A song is a short vector of note numbers. Humming it lower subtracts the same number from every entry, so all the keys of one song form a line along the all-ones vector. The distance from what you hummed to that line is the error. In L2 the best shift would be the mean; in L1 it's the median, so one wrong note can't drag the key off. Pick a song and try the four variants: in another key it's still a perfect match; one wrong note still matches; backwards, the same notes in reverse, is rejected. Songs of the same length are at least 1.5 apart and the tolerance is 0.5, so by the triangle inequality no window of the hum can be within tolerance of two of them. Across lengths there is exactly one borderline case: Bolero with its seventh note sung as F4 is exactly 0.5 from both Bolero and Requiem, and ties go to the longer song, Bolero.">
+  <div class="inner">
+    <div class="text">
+      <p class="eyebrow">Match · any key</p>
       <h2>Match in any key: a melody is a vector, a key change is a line</h2>
       <ul class="points">
         <li>A song is a vector of note numbers \(s \in \mathbb{Z}^{L}\), with L = 5 to 8. Humming it c semitones lower gives \(s - c\mathbf 1\), so all keys of one song form a line along \(\mathbf 1 = (1, \ldots, 1)\).</li>
-        <li>The error is the L1 distance to that line. The best shift is the <b>median</b> of the differences (in L2 it would be the mean), so one wrong note can't drag the key.</li>
+        <li>The error is the L1 distance to that line divided by L: the mean semitone error. The best shift is the <b>median</b> of the differences (in L2 it would be the mean), so one wrong note can't drag the key.</li>
         <li>Slide each song over every window of your notes, keep the best, and accept if \(E \le 0.5\). Songs of the same length are at least 1.5 apart, so by the triangle inequality no window is within 0.5 of two of them. The one exception across lengths: Bolero with its seventh note sung as F4 is exactly 0.5 from both Bolero and Requiem, and ties go to Bolero.</li>
       </ul>
       <div class="math">\[ E(x, s) = \min_{c\in\mathbb{R}}\ \frac1L \bigl\lVert x - s - c\mathbf{1} \bigr\rVert_1, \qquad c^{\star} = \operatorname{median}(x - s) \]</div>
@@ -805,8 +964,8 @@ errors = np.abs(diffs - offsets[:, None]).mean(axis=1)  <span class="c"># L1 to 
   </div>
 </section>
 
-<!-- 17 -->
-<section class="slide" data-part="talk" data-budget="60" data-notes="People always ask how this relates to Shazam. Shazam answers a different question: which recording is this? Its published algorithm takes the spectrogram, keeps only the strongest peaks, hashes pairs of peaks together with their time gap, and looks the hashes up in a giant index. A true match shows many hashes agreeing on one time offset. That's very robust to noise, but a hum shares no peaks with the studio recording, so it can't recognise humming. Hum-to-search services solve that with machine-learned embeddings trained on lots of data. We need neither: 12 songs known in advance, far apart from each other, and a player humming one clear note at a time. The game only needs which melody, so a note sequence and a brute-force distance to 12 lines is enough, and the invariances we need come from a median and a logarithm instead of training.">
+<!-- 22 · shazam -->
+<section data-id="shazam" class="slide" data-part="talk" data-budget="45" data-notes="People always ask how this relates to Shazam. Shazam answers a different question: which recording is this? Its published algorithm takes the spectrogram, keeps only the strongest peaks, hashes pairs of peaks together with their time gap, and looks the hashes up in a giant index. A true match shows many hashes agreeing on one time offset. That's very robust to noise, but a hum shares no peaks with the studio recording, so it can't recognise humming. Hum-to-search services solve that with machine-learned embeddings trained on lots of data. We need neither: 12 songs known in advance, far apart from each other, and a player humming one clear note at a time. The game only needs which melody, so a note sequence and a brute-force distance to 12 lines is enough, and the invariances we need come from a median and a logarithm instead of training.">
   <div class="inner single">
     <div class="text">
       <p class="eyebrow">Perspective</p>
@@ -826,43 +985,46 @@ errors = np.abs(diffs - offsets[:, None]).mean(axis=1)  <span class="c"># L1 to 
       </table>
     </div>
     <ul class="points">
-      <li><b>Small, fixed and well separated.</b> 12 songs are known in advance, same-length songs are at least 1.5 apart against a 0.5 tolerance, and only one borderline hum is within tolerance of two songs. Comparing against all of them is instant, and a threshold can safely say "no match".</li>
+      <li><b>Small, fixed and well separated.</b> 12 songs are known in advance, same-length songs are at least 1.5 apart against a 0.5 tolerance, and only one borderline window (Bolero with its seventh note sung as F4) is within tolerance of two songs. Comparing against all of them is instant, and a threshold can safely say "no match".</li>
       <li><b>A cooperative player.</b> One sustained note at a time, on purpose, usually in a quiet room: the easy case for tracking \(f_0\).</li>
       <li><b>The game only needs which melody.</b> Throwing away timing, timbre and key isn't a loss. It's exactly the invariance we want, bought with a median and a logarithm instead of training data.</li>
     </ul>
   </div>
 </section>
 
-<!-- 18 -->
-<section class="slide" data-part="talk" data-budget="70" data-notes="Here's how that maps onto the code. Follow one ocarina listen. cli.py parses flags and calls audio.record, which streams mic blocks through PortAudio. Every half second the LiveView callback runs the recognizer on everything recorded so far, and stops the recording as soon as a song matches. recognizer.analyze is stages 1 to 4: normalize, then track_pitch does frames, the windowed rfft, the harmonic product and the parabola, then hz_to_midi, the circular-mean detune and segment_notes. rank_songs is stage 5, against the tuples in songs.py. Then synth renders the matched song and audio plays it, and plot.py draws the report, reusing the recognizer's own spectrum functions so it shows exactly what was computed. All the tuning constants live in one frozen dataclass, DetectorConfig.">
+<!-- 23 · code -->
+<section data-id="code" class="slide" data-part="talk" data-budget="55" data-notes="Here's the pseudocode mapped onto the real code. identify is analyze plus match_song in recognizer.py. pitch is track_pitch, but vectorized: instead of a loop over frames, every frame is a row of one matrix, and each NumPy call processes all the rows at once. tuning is estimate_detune, notes is segment_notes, and match is rank_songs plus match_song. Around that, ocarina listen streams the microphone through audio.record, and every half second LiveView runs identify on everything recorded so far and stops at the first match. Then synth renders the matched song, or the closest one if nothing matched, audio plays it, and plot.py draws the report. All the constants live in one frozen dataclass, DetectorConfig. The README has this same pseudocode with every line linked to its code.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">The code</p>
-      <h2>One pipeline, six files</h2>
-      <p class="muted">What happens when you run <code>ocarina listen</code>:</p>
+      <h2>From pseudocode to code</h2>
       <ol class="flow">
-        <li><p><code>cli.py</code> · <b>cmd_listen</b> parses the flags and calls <code>audio.record(on_update=LiveView(...))</code>.</p></li>
-        <li><p><code>audio.py</code> · <b>record</b> streams mic blocks through PortAudio (<code>sounddevice</code>). Every 0.5 s, <b>LiveView</b> re-runs steps 3–4 on the audio so far and stops as soon as a song matches.</p></li>
-        <li><p><code>recognizer.py</code> · <b>analyze</b>: stages 1–4. <button type="button" class="go" data-go="5">slides 5–15</button>
-          <span class="sub">normalize → track_pitch [sliding_window_view → magnitude_spectrum → harmonic_product → refine_peaks] → hz_to_midi → estimate_detune → segment_notes → Analysis(times, frequencies, detune, notes)</span></p></li>
-        <li><p><code>recognizer.py</code> · <b>rank_songs</b>: stage 5, against <code>songs.OCARINA_SONGS</code>. It returns a <code>SongMatch(name, error, start, transpose)</code> per song, best first. <button type="button" class="go" data-go="16">slide 16</button></p></li>
-        <li><p><code>cli.py</code> prints the report, <code>synth.render</code> + <code>audio.play</code> answer on the ocarina, and <code>plot.save_report</code> draws five panels, reusing <code>magnitude_spectrum</code> and <code>harmonic_product</code>.</p></li>
+        <li><p><b>identify</b> = <code>analyze</code> + <code>match_song</code> <button type="button" class="go" data-go="algorithm"></button>
+          <span class="sub">normalize → track_pitch → hz_to_midi → estimate_detune → round → segment_notes → rank_songs</span></p></li>
+        <li><p><b>pitch</b> = <code>track_pitch</code>, for every frame at once <button type="button" class="go" data-go="sound" data-to="refine"></button>
+          <span class="sub">sliding_window_view → magnitude_spectrum (rfft of Hann-windowed frames) → harmonic_product → argmax → refine_peaks</span></p></li>
+        <li><p><b>tuning</b> = <code>estimate_detune</code> · <b>notes</b> = <code>segment_notes</code> <button type="button" class="go" data-go="tuning" data-to="notes"></button>
+          <span class="sub">np.angle(np.mean(np.exp(2j·π·m))) · itertools.groupby</span></p></li>
+        <li><p><b>match</b> = <code>rank_songs</code> + <code>match_song</code>, against <code>songs.OCARINA_SONGS</code> <button type="button" class="go" data-go="match"></button>
+          <span class="sub">sliding_window_view → np.median → mean |·| → sort by (error, −L, name) → accept if error ≤ 0.5</span></p></li>
+        <li><p><code>ocarina listen</code>: <code>audio.record</code> streams the mic, and every 0.5 s <b>LiveView</b> runs identify on the audio so far and stops at the first match. Then <code>synth.render</code> + <code>audio.play</code> answer with the matched (or closest) song, and <code>plot.save_report</code> draws the report.</p></li>
       </ol>
+      <p class="muted">The code never loops over frames in Python. Each frame is a row of one matrix, and every NumPy call works along the rows (<code>axis=1</code>).</p>
     </div>
     <div class="files">
-      <div class="file core"><b>recognizer.py</b><span>Everything in this talk. <code>DetectorConfig</code>, a frozen dataclass, holds every constant: 40 ms frames, 10 ms hop, ×4 padding, 80–1,200 Hz, 3 harmonics, the 10% floor, 80 ms notes, 30 ms rests.</span></div>
+      <div class="file core"><b>recognizer.py</b><span>Everything in this talk. <code>DetectorConfig</code>, a frozen dataclass, holds every detector constant: 40 ms frames, 10 ms hop, ×4 padding, 80–1,200 Hz, 3 harmonics, the 10% floor, the 0.02 silence threshold, 80 ms notes, and rests of 3 unpitched frames (about 60 ms of real silence).</span></div>
       <div class="file"><b>songs.py</b><span>The five-note scale and the 12 songs as tuples of MIDI numbers, plus <code>note_name</code> and <code>find_song("storms")</code>.</span></div>
       <div class="file"><b>synth.py</b><span><code>render()</code> sums harmonics under an envelope: an ocarina for playback and a hum for tests. <code>write_wav</code> saves it.</span></div>
       <div class="file"><b>audio.py</b><span>Mic and speakers. <code>sounddevice</code> is imported lazily, so everything else works without PortAudio, and the tests swap in a fake.</span></div>
-      <div class="file"><b>plot.py</b><span>The five-panel matplotlib report you'll see in the demo.</span></div>
+      <div class="file"><b>plot.py</b><span>The five-panel matplotlib report from the demo.</span></div>
       <div class="file"><b>cli.py</b><span>The <code>ocarina</code> command (listen, identify, play, songs, synth, devices, slides) and the live meter.</span></div>
       <div class="file" style="grid-column: 1 / -1"><b>tests/</b><span>24 song tests: hum each song 9.6 semitones down (40 cents sharp) and it must match; hum it backwards and it must not. Plus CLI tests that run <code>listen</code> against a fake microphone.</span></div>
     </div>
   </div>
 </section>
 
-<!-- 19 -->
-<section class="slide" data-part="talk" data-budget="45" data-notes="One real recording, the bundled example, through every stage. 130 thousand samples become 293 frames, 293 FFTs cost about 27 million operations, a few milliseconds, against 15 billion for direct DFTs. The tuning comes out 40 cents sharp, six notes come out, and it's Zelda's Lullaby, exact, an octave below the ocarina. Three ideas did all the work: a change of basis that diagonalizes shifts, a factorization that makes it fast, and the geometry of a line in note space. Now let's run it.">
+<!-- 24 · recap -->
+<section data-id="recap" class="slide" data-part="talk" data-budget="35" data-notes="One real recording, the bundled example, through every stage. 130 thousand samples become 293 frames, 293 FFTs cost about 27 million operations, a few milliseconds, against 15 billion for direct DFTs. The tuning comes out 40 cents sharp, six notes come out, and it's Zelda's Lullaby, exact, an octave below the ocarina. Three ideas did all the work: a change of basis that diagonalizes shifts, a factorization that makes it fast, and the geometry of a line in note space. Now let's run it.">
   <div class="inner single">
     <div class="text">
       <p class="eyebrow">Recap</p>
@@ -878,164 +1040,36 @@ errors = np.abs(diffs - offsets[:, None]).mean(axis=1)  <span class="c"># L1 to 
       <li><span class="n">Song</span><b>Zelda's Lullaby</b><span>error 0.00, 12 semitones below. Next: Requiem, 1.83</span></li>
     </ol>
     <div class="ideas">
-      <div class="idea"><span class="n">DFT · slides 6–11</span><b>Change of basis</b><p>Dot products against sinusoids. \(F/\sqrt N\) is unitary, and its basis diagonalizes every shift, so pitch becomes a coordinate and timing drops out of \(|X|\).</p></div>
-      <div class="idea"><span class="n">FFT · slide 12</span><b>Factorization</b><p>F splits into \(\log N\) sparse butterfly stages: \(N\log N\) work instead of \(N^2\), about 560× less per frame.</p></div>
-      <div class="idea"><span class="n">Matching · slide 16</span><b>Geometry of melodies</b><p>A key change is a step along \(\mathbf 1\). The L1 distance to that line, minimized at the median, picks the song.</p></div>
+      <div class="idea"><span class="n">DFT · <span data-ref="probe" data-to="window"></span></span><b>Change of basis</b><p>Dot products against sinusoids. \(F/\sqrt N\) is unitary, and its basis diagonalizes every shift, so pitch becomes a coordinate and timing drops out of \(|X|\).</p></div>
+      <div class="idea"><span class="n">FFT · <span data-ref="fft"></span></span><b>Factorization</b><p>F splits into \(\log N\) sparse butterfly stages: \(N\log N\) work instead of \(N^2\), about 560× less per frame.</p></div>
+      <div class="idea"><span class="n">Matching · <span data-ref="match"></span></span><b>Geometry of melodies</b><p>A key change is a step along \(\mathbf 1\). The L1 distance to that line, minimized at the median, picks the song.</p></div>
     </div>
   </div>
 </section>
 
-<!-- ======================= PART 2: LIVE DEMO (10:00) ======================= -->
-
-<!-- 20 -->
-<section class="slide demo" data-part="demo" data-budget="30" data-notes="The timer has switched to the 10-minute demo clock. Everything from here runs in a terminal. Install once with uv tool install, so ocarina is on your PATH, and work in a scratch folder because the demos write WAV and PNG files. Bump the terminal font so the back row can read it, and on a Mac allow the terminal to use the microphone before you start.">
-  <div class="inner">
-    <div class="text">
-      <p class="eyebrow">Part 2 · live demo · 10 minutes</p>
-      <h2>Now the real tool, in a terminal</h2>
-      <ol class="agenda">
-        <li><button type="button" data-go="21"><span class="t">1:00</span>The instrument<span>songs, play</span></button></li>
-        <li><button type="button" data-go="22"><span class="t">1:30</span>A known input, end to end<span>synth, identify</span></button></li>
-        <li><button type="button" data-go="23"><span class="t">2:00</span>Read the report<span>five panels ↔ the slides</span></button></li>
-        <li><button type="button" data-go="24"><span class="t">2:00</span>Hum into the mic<span>listen</span></button></li>
-        <li><button type="button" data-go="25"><span class="t">2:00</span>Try to break it<span>detune, backwards, whistle</span></button></li>
-        <li><button type="button" data-go="26"><span class="t">1:00</span>Questions<span>+ in-browser fallback</span></button></li>
-      </ol>
-    </div>
-    <div class="panel">
-      <p class="lbl">Setup (before the talk)</p>
-      <div class="cmd"><code>cd ocarina-hum-matcher &amp;&amp; uv sync</code></div>
-      <div class="cmd"><code>uv tool install .   <span class="c"># puts `ocarina` on your PATH (or prefix each command with `uv run`)</span></code></div>
-      <div class="cmd"><code>mkdir -p ~/ocarina-demo &amp;&amp; cd ~/ocarina-demo</code></div>
-      <div class="cmd"><code>ocarina devices   <span class="c"># * marks the default mic; pass its index with --device</span></code></div>
-      <ul class="points">
-        <li>Terminal font at 20 pt or more, and a dark theme.</li>
-        <li>macOS: allow the terminal in System Settings › Privacy &amp; Security › Microphone, or recordings come back silent.</li>
-        <li>Speakers on: <code>listen</code> and <code>play</code> answer on the ocarina.</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<!-- 21 -->
-<section class="slide demo" data-part="demo" data-budget="60" data-notes="Start with the instrument. ocarina songs lists the twelve songs as notes from the five-note scale. ocarina play takes any unique fragment of a name and plays it on a synthesized ocarina, which is nearly a pure sine with a little second and third harmonic. If you like, show that an ambiguous fragment such as song is an error that lists the candidates.">
-  <div class="inner">
-    <div class="text">
-      <p class="eyebrow">Demo 1 · 1:00</p>
-      <h2>The instrument</h2>
-      <p class="lbl">Point at</p>
-      <ul class="points">
-        <li>Every song uses only the five notes D4 F4 A4 B4 D5, and is 5 to 8 notes long. That's the L on slide 16. <button type="button" class="go" data-go="16">16</button></li>
-        <li>Songs are data: tuples of MIDI numbers in <code>songs.py</code>.</li>
-        <li><code>play</code> resolves fragments: <code>lullaby</code>, <code>storms</code>, <code>bolero</code>. The synthesized ocarina is almost a pure sine, harmonics (1, 0.12, 0.04). <button type="button" class="go" data-go="3">3</button></li>
-      </ul>
-    </div>
-    <div class="panel">
-      <div class="cmd"><code>ocarina songs</code></div>
-      <pre class="out">Regular songs
-  Zelda's Lullaby      B4 D5 A4 B4 D5 A4
-  Epona's Song         D5 B4 A4 D5 B4 A4
-  …
-Warp (temple) songs
-  Minuet of Forest     D4 D5 B4 A4 B4 A4
-  …</pre>
-      <div class="cmd"><code>ocarina play lullaby</code></div>
-      <pre class="out">Zelda's Lullaby: B4 D5 A4 B4 D5 A4
-Playing Zelda's Lullaby on the ocarina...</pre>
-      <p class="cap">Optional: <code>ocarina play song</code> fails with exit code 2 and lists the 5 songs it could mean.</p>
-    </div>
-  </div>
-</section>
-
-<!-- 22 -->
-<section class="slide demo" data-part="demo" data-budget="90" data-notes="Before trusting a microphone, test with an input whose answer we know. synth writes a hummed Song of Storms 10 semitones below the ocarina. identify runs the same analysis as listen on a WAV. Point out that the detected notes are E3 G3 E4 and not D4 F4 D5, yet the error is exactly zero: that's the key-shift line from slide 16. The Closest songs list is the bar chart from that slide. The exit code is 0 for a match, 1 for no match and 2 for an error, so it scripts well. This is exactly what the 24 song tests do.">
-  <div class="inner">
-    <div class="text">
-      <p class="eyebrow">Demo 2 · 1:30</p>
-      <h2>A known input, end to end</h2>
-      <p class="lbl">Point at</p>
-      <ul class="points">
-        <li>The notes are E3 G3 E4, not D4 F4 D5: the hum is 10 semitones lower, and the error is still 0.00. That's the key-shift line. <button type="button" class="go" data-go="16">16</button></li>
-        <li><code>tuning +0 cents</code>: synth hums exactly in tune. Demo 5 changes that. <button type="button" class="go" data-go="15">15</button></li>
-        <li>"Closest songs" is the bar chart from slide 16, and the runner-up is 2.33 away.</li>
-        <li>Exit codes: 0 means a match, 1 no match, 2 an error. The 24 song tests do exactly this, for every song, forwards and backwards.</li>
-      </ul>
-    </div>
-    <div class="panel">
-      <div class="cmd"><code>ocarina synth storms storms.wav --transpose -10</code></div>
-      <div class="cmd"><code>ocarina identify storms.wav --play --plot report.png</code></div>
-      <pre class="out">Wrote Song of Storms (hum, transposed -10 semitones) to storms.wav
-Detected 6 notes: E3 G3 E4 E3 G3 E4   (tuning +0 cents)
-
-<b>Matched: Song of Storms</b>  (avg error 0.00 semitones; you sang 10.0 semitones below the ocarina)
-
-Closest songs:
-  Song of Storms        0.00  &lt;- match
-  Saria's Song          2.33
-  Sun's Song            2.33
-Saved the report to report.png
-Playing Song of Storms on the ocarina...</pre>
-      <div class="cmd"><code>echo $?</code></div>
-    </div>
-  </div>
-</section>
-
-<!-- 23 -->
-<section class="slide demo" data-part="demo" data-budget="120" data-notes="Open the report. The top panel is a spectrogram. For a CS audience: take slide 6's score curve for one frame, stand it up as a column, and put every frame's column side by side. Time goes right, frequency goes up, and brightness is the magnitude. Each hummed note is a stack of evenly spaced lines, its harmonics, and the blue dots and gold bars are what the recognizer decided. Then walk down the panels and jump back to the slide each one illustrates.">
-  <div class="inner">
-    <div class="text">
-      <p class="eyebrow">Demo 3 · 2:00</p>
-      <h2>Read the report: every panel is a slide</h2>
-      <div class="cmd"><code>open report.png   <span class="c"># Linux: xdg-open report.png · or rerun identify with --show</span></code></div>
-      <p>A <b>spectrogram</b> is slide 6's score curve for every frame, each stood up as a column and placed side by side: time goes right, frequency goes up, brightness is \(|X|\).</p>
-      <p class="muted">Each hummed note shows as a stack of evenly spaced lines, its harmonics at \(f_0, 2f_0, 3f_0\).</p>
-    </div>
-    <div class="tryit">
-      <div class="try"><h3>1 · Spectrogram, with the detected pitch and notes</h3><p>Harmonic stacks, blue dots for each frame's f₀, gold bars for the notes. <button type="button" class="go" data-go="5">5</button> <button type="button" class="go" data-go="6">6</button> <button type="button" class="go" data-go="15">15</button></p></div>
-      <div class="try"><h3>2 · Your notes vs Song of Storms</h3><p>The song shifted into your key, by the median offset. A wrong note would stand out. <button type="button" class="go" data-go="16">16</button></p></div>
-      <div class="try"><h3>3 · Every song's distance from your notes</h3><p>The L1 distance to each song's line, with the 0.5 tolerance. <button type="button" class="go" data-go="16">16</button></p></div>
-      <div class="try"><h3>4 · Average spectrum: recording vs the matched song</h3><p>Peaks line up at the song's notes. The hum has extra harmonics that the near-pure ocarina lacks. <button type="button" class="go" data-go="3">3</button> <button type="button" class="go" data-go="10">10</button></p></div>
-      <div class="try"><h3>5 · How one frame got its pitch</h3><p>One frame's spectrum and its harmonic product: only at f₀ do the 2f₀ and 3f₀ peaks line up. <button type="button" class="go" data-go="13">13</button></p></div>
-    </div>
-  </div>
-</section>
-
-<!-- 24 -->
-<section class="slide demo" data-part="demo" data-budget="120" data-notes="Now live. Hum about two notes a second and leave a short gap between repeated notes. The meter shows the level, the current frame's note and how many cents off it is: that's stages 3 and 4 running on one frame. The notes list grows as you hum. Recording stops by itself the moment a song matches, because every half second the CLI reanalyzes everything so far. Then it plays the song back, the way Link repeats your tune. If the mic misbehaves, use the bundled recording or slide 26.">
+<!-- ======================= CLOSING DEMO: read the report, try to break it ======================= -->
+<!-- 25 · report -->
+<section data-id="report" class="slide demo" data-part="demo" data-budget="120" data-notes="Open the report. The top panel is a spectrogram. For a CS audience: take {probe}'s score curve for one frame, stand it up as a column, and put every frame's column side by side. Time goes right, frequency goes up, and brightness is the magnitude. Each hummed note is a stack of evenly spaced lines, its harmonics, and the blue dots and gold bars are what the recognizer decided. Then walk down the panels and jump back to the slide each one illustrates.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Demo 4 · 2:00</p>
-      <h2>Hum into the microphone</h2>
-      <p class="lbl">Point at</p>
-      <ul class="points">
-        <li>The live meter: the level, the current frame's note and how many cents off it is (stages 3 and 4 on one frame). <button type="button" class="go" data-go="15">15</button></li>
-        <li><code>notes:</code> grows as you hum, and recording stops by itself as soon as a song matches. Every 0.5 s it re-analyzes everything so far.</li>
-        <li>Then the ocarina answers, the way Link repeats your tune.</li>
-      </ul>
-      <p class="lbl">Tips</p>
-      <ul class="points">
-        <li>About two notes a second, with a short gap between repeated notes. Any key is fine.</li>
-        <li>If nothing is heard, run <code>ocarina devices</code>, then add <code>--device N</code>.</li>
-      </ul>
+      <h2>Read the report: every panel is a slide</h2>
+      <div class="cmd"><code>open report.png   <span class="c"># Linux: xdg-open report.png · or rerun identify with --show</span></code></div>
+      <p>A <b>spectrogram</b> is <span data-ref="probe"></span>'s score curve for every frame, each stood up as a column and placed side by side: time goes right, frequency goes up, brightness is \(|X|\).</p>
+      <p class="muted">Each hummed note shows as a stack of evenly spaced lines, its harmonics at \(f_0, 2f_0, 3f_0\).</p>
     </div>
-    <div class="panel">
-      <div class="cmd"><code>ocarina listen --plot live.png</code></div>
-      <pre class="out">Listening for up to 12 s. Hum, sing or whistle a song (Ctrl+C stops).
-   2.9s [██████····]  -24 dB    A3  +8¢   notes: B3 D4 A3 B3 D4 A3
-Recorded 3.0 s at 48000 Hz.
-
-Detected 6 notes: B3 D4 A3 B3 D4 A3   (tuning +8 cents)
-
-<b>Matched: Zelda's Lullaby</b>  (avg error 0.00 semitones; you sang 12.0 semitones below the ocarina)</pre>
-      <p class="lbl">Fallback: no mic, or too noisy</p>
-      <div class="cmd"><code>ocarina identify ~/path/to/ocarina-hum-matcher/examples/zeldas-lullaby-hum.wav --play</code></div>
-      <p class="cap">…or the in-browser version on slide 26.</p>
+    <div class="tryit">
+      <div class="try"><h3>1 · Spectrogram, with the detected pitch and notes</h3><p>Harmonic stacks, blue dots for each frame's f₀, gold bars for the notes. <button type="button" class="go" data-go="frames"></button> <button type="button" class="go" data-go="probe"></button> <button type="button" class="go" data-go="tuning"></button></p></div>
+      <div class="try"><h3>2 · Your notes vs Song of Storms</h3><p>The song shifted into your key, by the median offset. A wrong note would stand out. <button type="button" class="go" data-go="match"></button></p></div>
+      <div class="try"><h3>3 · Every song's distance from your notes</h3><p>The L1 distance to each song's line, with the 0.5 tolerance. <button type="button" class="go" data-go="match"></button></p></div>
+      <div class="try"><h3>4 · Average spectrum: recording vs the matched song</h3><p>Peaks line up at the song's notes. The hum has extra harmonics that the near-pure ocarina lacks. <button type="button" class="go" data-go="sound"></button> <button type="button" class="go" data-go="layout"></button></p></div>
+      <div class="try"><h3>5 · How one frame got its pitch</h3><p>One frame's spectrum and its harmonic product, which peaks where f₀, 2f₀ and 3f₀ are all strong. <button type="button" class="go" data-go="hps"></button></p></div>
     </div>
   </div>
 </section>
 
-<!-- 25 -->
-<section class="slide demo" data-part="demo" data-budget="120" data-notes="Try to break it, and for each attempt jump back to the slide that explains why it does or doesn't break. A: half a semitone off is the worst case for rounding, and the circular mean reports -50 cents and still finds every note. B: backwards uses the same notes in a different order, so the key shift can't fix it and it's rejected. C: whistling is nearly a pure sine, which is why the 10% floor exists. D: tolerance is a trade-off. 0.75 forgives more sloppiness, but at 1.0 Epona's Song backwards passes as Saria's Song. If time is short, do A and B.">
+<!-- 26 · break -->
+<section data-id="break" class="slide demo" data-part="demo" data-budget="120" data-notes="Try to break it, and for each attempt jump back to the slide that explains why it does or doesn't break. A: half a semitone off is the worst case for rounding, and the circular mean reports -50 cents and still finds every note. B: backwards uses the same notes in a different order, so the key shift can't fix it and it's rejected. C: whistling is nearly a pure sine, which is why the 10% floor exists. D: tolerance is a trade-off. 0.75 forgives more sloppiness, but at 1.0 Epona's Song backwards passes as Saria's Song. If time is short, do A and B.">
   <div class="inner single">
     <div class="text">
       <p class="eyebrow">Demo 5 · 2:00</p>
@@ -1043,7 +1077,7 @@ Detected 6 notes: B3 D4 A3 B3 D4 A3   (tuning +8 cents)
     </div>
     <div class="grid2">
       <div class="try">
-        <h3>A · Hum exactly half a semitone off <button type="button" class="go" data-go="15">15</button></h3>
+        <h3>A · Hum exactly half a semitone off <button type="button" class="go" data-go="tuning"></button></h3>
         <div class="cmd"><code>ocarina synth storms off.wav --transpose -9.5</code></div>
         <div class="cmd"><code>ocarina identify off.wav</code></div>
         <pre class="out">Detected 6 notes: F3 G#3 F4 F3 G#3 F4   (tuning -50 cents)
@@ -1051,18 +1085,18 @@ Detected 6 notes: B3 D4 A3 B3 D4 A3   (tuning +8 cents)
         <p>The worst case for rounding, but the circular mean finds the offset and every note survives.</p>
       </div>
       <div class="try">
-        <h3>B · Hum Zelda's Lullaby backwards <button type="button" class="go" data-go="16">16</button></h3>
-        <div class="cmd"><code>ocarina listen --no-play</code></div>
-        <pre class="out">No match within 0.5. Closest: … </pre>
-        <p>The same notes in reverse order. A key shift moves along \(\mathbf 1\), but this vector is far from the line. Exit code 1.</p>
+        <h3>B · Hum Zelda's Lullaby backwards <button type="button" class="go" data-go="match"></button></h3>
+        <div class="cmd"><code>ocarina listen --no-play --seconds 6</code></div>
+        <pre class="out">No match within 0.5. Closest: Zelda's Lullaby at 1.33 semitones.</pre>
+        <p>The same notes in reverse order. A key shift moves along \(\mathbf 1\), but this vector is far from the line. Nothing matches, so it records until the time is up. Exit code 1.</p>
       </div>
       <div class="try">
-        <h3>C · Whistle instead of humming <button type="button" class="go" data-go="13">13</button></h3>
+        <h3>C · Whistle instead of humming <button type="button" class="go" data-go="hps"></button></h3>
         <div class="cmd"><code>ocarina listen</code></div>
-        <p>A whistle is almost a pure sine with no harmonics, so the harmonic product rests on noise. The 10% energy floor is what keeps it on the right note.</p>
+        <p>A whistle is almost a pure sine with no harmonics, so the harmonic product rests on noise. The 10% floor (a candidate's own magnitude must reach 10% of the loudest peak) is what keeps it on the right note.</p>
       </div>
       <div class="try">
-        <h3>D · Hum sloppily, then loosen the tolerance <button type="button" class="go" data-go="16">16</button></h3>
+        <h3>D · Hum sloppily, then loosen the tolerance <button type="button" class="go" data-go="match"></button></h3>
         <div class="cmd"><code>ocarina listen --tolerance 0.75</code></div>
         <p>It's a trade-off: at 1.0, Epona's Song backwards passes as Saria's Song (see the comment on <code>DEFAULT_TOLERANCE</code>).</p>
       </div>
@@ -1070,14 +1104,14 @@ Detected 6 notes: B3 D4 A3 B3 D4 A3   (tuning +8 cents)
   </div>
 </section>
 
-<!-- 26 -->
-<section class="slide demo" data-part="demo" data-budget="60" data-notes="Questions. If the terminal demo failed, or someone wants to try it on their own laptop, this page runs a JavaScript port of the same pipeline: 40 ms Hann frames, FFT, harmonic product, parabolic refinement, the detune correction, note segmentation and L1 matching. Audio never leaves the device.">
+<!-- 27 · questions -->
+<section data-id="questions" class="slide demo" data-part="demo" data-budget="60" data-notes="Questions. If the terminal demo failed, or someone wants to try it on their own laptop, this page runs a JavaScript port of the same pipeline: 40 ms Hann frames, FFT, harmonic product, parabolic refinement, the detune correction, note segmentation and L1 matching. Audio never leaves the device.">
   <div class="inner">
     <div class="text">
       <p class="eyebrow">Wrap-up</p>
       <h2>Questions?</h2>
       <ul class="points">
-        <li>Code: the <code>ocarina-hum-matcher</code> project. <code>recognizer.py</code> is the whole algorithm, about 300 lines.</li>
+        <li>Code: the <code>ocarina-hum-matcher</code> project. <code>recognizer.py</code> is the whole algorithm, about 300 lines, and the README has the same pseudocode with every line linked to its code.</li>
         <li><code>uv run pytest</code> hums all 12 songs forwards and backwards, and drives <code>listen</code> with a fake microphone.</li>
         <li>No terminal? This page runs a JavaScript port of the same pipeline: Hann frames, FFT, harmonic product, parabolic refinement, detune correction, note segmentation and L1 matching.</li>
       </ul>
@@ -1096,49 +1130,81 @@ Detected 6 notes: B3 D4 A3 B3 D4 A3   (tuning +8 cents)
       <canvas id="live-rank" style="height:270px" aria-label="Error against every song"></canvas>
       <div class="controls">
         <p class="verdict" id="live-verdict">Nothing heard yet.</p>
-        <button class="btn" id="play-live" type="button" disabled>▶ Play matched song</button>
+        <button class="btn" id="play-live" type="button" disabled>▶ Play it on the ocarina</button>
       </div>
     </figure>
   </div>
 </section>
 
-<!-- 27 -->
-<section class="slide demo" data-part="demo" data-budget="0" data-notes="Reference only: every term used in the talk, with the slide that introduces it.">
+<!-- ======================= APPENDIX ======================= -->
+<!-- 28 · setup -->
+<section data-id="setup" class="slide demo" data-part="demo" data-budget="0" data-notes="Reference for the presenter: do this before the audience arrives. Install once with uv tool install, so ocarina is on your PATH, and work in a scratch folder because the demos write WAV and PNG files. Bump the terminal font so the back row can read it, and on a Mac allow the terminal to use the microphone. The timer keeps two clocks: the demo clock (10 minutes, split between the opening and the closing demos) and the talk clock (20 minutes). Moving between demo and talk slides switches clocks.">
+  <div class="inner">
+    <div class="text">
+      <p class="eyebrow">Appendix · before the talk</p>
+      <h2>Presenter setup and running order</h2>
+      <ol class="agenda">
+        <li><button type="button" data-go="listen"><span class="t">2:30</span>Open: hum into the mic<span>listen</span></button></li>
+        <li><button type="button" data-go="songbook"><span class="t">1:00</span>The songbook<span>songs, play</span></button></li>
+        <li><button type="button" data-go="known"><span class="t">1:30</span>A known input, end to end<span>synth, identify</span></button></li>
+        <li><button type="button" data-go="problem"><span class="t">20:00</span>The talk<span>pseudocode, then each line</span></button></li>
+        <li><button type="button" data-go="report"><span class="t">2:00</span>Read the report<span>five panels ↔ the slides</span></button></li>
+        <li><button type="button" data-go="break"><span class="t">2:00</span>Try to break it<span>detune, backwards, whistle</span></button></li>
+        <li><button type="button" data-go="questions"><span class="t">1:00</span>Questions<span>+ in-browser fallback</span></button></li>
+      </ol>
+    </div>
+    <div class="panel">
+      <p class="lbl">Setup</p>
+      <div class="cmd"><code>cd ocarina-hum-matcher &amp;&amp; uv sync</code></div>
+      <div class="cmd"><code>uv tool install .   <span class="c"># puts `ocarina` on your PATH; or, from the demo folder, prefix each command with `uv run --project ~/path/to/ocarina-hum-matcher`</span></code></div>
+      <div class="cmd"><code>mkdir -p ~/ocarina-demo &amp;&amp; cd ~/ocarina-demo</code></div>
+      <div class="cmd"><code>ocarina devices   <span class="c"># * marks the default mic; pass its index with --device</span></code></div>
+      <ul class="points">
+        <li>Terminal font at 20 pt or more, and a dark theme.</li>
+        <li>macOS: allow the terminal in System Settings › Privacy &amp; Security › Microphone, or recordings come back silent.</li>
+        <li>Speakers on: <code>listen</code> and <code>play</code> answer on the ocarina.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 29 · glossary -->
+<section data-id="glossary" class="slide demo" data-part="demo" data-budget="0" data-notes="Reference only: every term used in the talk, with the slide that introduces it.">
   <div class="inner single">
     <div class="text">
       <p class="eyebrow">Appendix</p>
       <h2>Glossary</h2>
     </div>
     <dl class="gloss">
-      <div><dt><span>Signal</span> <button type="button" class="go" data-go="2">2</button></dt><dd>A quantity that changes over time; here, air pressure at the microphone.</dd></div>
-      <div><dt><span>Sample · sample rate \(f_s\)</span> <button type="button" class="go" data-go="2">2</button></dt><dd>One measurement of the signal; the number of samples per second (44,100).</dd></div>
-      <div><dt><span>Period · frequency · hertz</span> <button type="button" class="go" data-go="3">3</button></dt><dd>The time to repeat once, T; repeats per second, f = 1/T, measured in hertz (Hz).</dd></div>
-      <div><dt><span>Pitch · fundamental \(f_0\)</span> <button type="button" class="go" data-go="3">3</button></dt><dd>How high a sound is heard. For a repeating sound it is the repetition rate \(f_0 = 1/T\).</dd></div>
-      <div><dt><span>Harmonics</span> <button type="button" class="go" data-go="3">3</button></dt><dd>Sinusoids at \(f_0, 2f_0, 3f_0, \ldots\) that sum to a voice. They set timbre, not pitch.</dd></div>
-      <div><dt><span>Note · semitone · octave</span> <button type="button" class="go" data-go="3">3</button></dt><dd>A named pitch on the 12-tone scale (A4 = 440 Hz). Neighbours differ by a factor \(2^{1/12}\); 12 semitones double f.</dd></div>
-      <div><dt><span>Sinusoid · amplitude · phase</span> <button type="button" class="go" data-go="4">4</button></dt><dd>\(a\cos(2\pi f t + \varphi)\): its size a and its shift in time φ.</dd></div>
-      <div><dt><span>Time domain</span> <button type="button" class="go" data-go="4">4</button></dt><dd>The signal as its value at each instant: coordinates in the standard basis.</dd></div>
-      <div><dt><span>Frequency domain · spectrum</span> <button type="button" class="go" data-go="4">4</button></dt><dd>The signal as an amplitude and phase per frequency. The spectrum is the amplitudes against frequency.</dd></div>
-      <div><dt><span>Fourier transform</span> <button type="button" class="go" data-go="4">4</button></dt><dd>The invertible change of coordinates from the time domain to the frequency domain.</dd></div>
-      <div><dt><span>Frame · hop</span> <button type="button" class="go" data-go="5">5</button></dt><dd>A 40 ms slice of the recording (1,764 samples), taken every 10 ms.</dd></div>
-      <div><dt><span>Probe · inner product</span> <button type="button" class="go" data-go="6">6</button></dt><dd>A sampled sinusoid; its dot product with a frame measures how much of that frequency is present.</dd></div>
-      <div><dt><span>DFT · bin</span> <button type="button" class="go" data-go="7">7</button></dt><dd>\(X = Fx\) for N samples. \(X_k\) is bin k, at frequency \(k f_s/N\).</dd></div>
-      <div><dt><span>Orthogonal · unitary</span> <button type="button" class="go" data-go="7">7</button></dt><dd>Distinct rows of F have inner product 0. \(F^*F = N I\), so \(F/\sqrt N\) preserves length.</dd></div>
-      <div><dt><span>Periodic extension</span> <button type="button" class="go" data-go="8">8</button></dt><dd>The frame tiled end to end: the infinite signal the DFT implicitly analyses.</dd></div>
-      <div><dt><span>Aliasing</span> <button type="button" class="go" data-go="8">8</button></dt><dd>Frequencies k and k + N give identical samples, so they can't be told apart.</dd></div>
-      <div><dt><span>Circulant · convolution</span> <button type="button" class="go" data-go="9">9</button></dt><dd>A matrix whose rows are cyclic shifts of one row; multiplying by it is a cyclic convolution. F diagonalizes it.</dd></div>
-      <div><dt><span>DC · Nyquist · negative frequency</span> <button type="button" class="go" data-go="10">10</button></dt><dd>Bin 0 (zero frequency, N × the mean); bin N/2 = \(f_s/2\) for even N; bins above N/2 stand for k − N.</dd></div>
-      <div><dt><span>rfft</span> <button type="button" class="go" data-go="10">10</button></dt><dd>The DFT of a real input, returning only the \(\lfloor N/2\rfloor + 1\) bins that aren't mirror images.</dd></div>
-      <div><dt><span>Leakage · window · Hann</span> <button type="button" class="go" data-go="11">11</button></dt><dd>Energy spreading to other bins when the loop has a jump; a window fades the frame's ends; Hann is \(\tfrac12 - \tfrac12\cos\).</dd></div>
-      <div><dt><span>Decibel (dB)</span> <button type="button" class="go" data-go="11">11</button></dt><dd>\(20\log_{10}\) of an amplitude ratio: −20 dB is 10× smaller.</dd></div>
-      <div><dt><span>FFT · butterfly</span> <button type="button" class="go" data-go="12">12</button></dt><dd>Divide-and-conquer DFT in \(O(N\log N)\); a butterfly combines two half-size results.</dd></div>
-      <div><dt><span>Harmonic product spectrum</span> <button type="button" class="go" data-go="13">13</button></dt><dd>\(|X(f)|\,|X(2f)|\,|X(3f)|\): large only at the true \(f_0\).</dd></div>
-      <div><dt><span>Octave error</span> <button type="button" class="go" data-go="13">13</button></dt><dd>Reporting \(2f_0\) or \(f_0/2\) instead of \(f_0\).</dd></div>
-      <div><dt><span>Zero-padding</span> <button type="button" class="go" data-go="14">14</button></dt><dd>Appending zeros before the FFT: a finer frequency grid, no new information.</dd></div>
-      <div><dt><span>MIDI number · cent</span> <button type="button" class="go" data-go="15">15</button></dt><dd>\(m = 69 + 12\log_2(f/440)\), so a semitone is +1; a cent is 1/100 of a semitone.</dd></div>
-      <div><dt><span>Detune</span> <button type="button" class="go" data-go="15">15</button></dt><dd>The singer's constant offset from A440 tuning, in semitones, from −0.5 to 0.5.</dd></div>
-      <div><dt><span>Transposition · key</span> <button type="button" class="go" data-go="16">16</button></dt><dd>Shifting every note by the same amount: \(s - c\mathbf 1\).</dd></div>
-      <div><dt><span>Tolerance</span> <button type="button" class="go" data-go="16">16</button></dt><dd>The largest mean semitone error (0.5) that still counts as a match.</dd></div>
+      <div><dt><span>Signal</span> <button type="button" class="go" data-go="problem"></button></dt><dd>A quantity that changes over time; here, air pressure at the microphone.</dd></div>
+      <div><dt><span>Sample · sample rate \(f_s\)</span> <button type="button" class="go" data-go="problem"></button></dt><dd>One measurement of the signal; the number of samples per second (44,100).</dd></div>
+      <div><dt><span>Period · frequency · hertz</span> <button type="button" class="go" data-go="sound"></button></dt><dd>The time to repeat once, T; repeats per second, f = 1/T, measured in hertz (Hz).</dd></div>
+      <div><dt><span>Pitch · fundamental \(f_0\)</span> <button type="button" class="go" data-go="sound"></button></dt><dd>How high a sound is heard. For a repeating sound it is the repetition rate \(f_0 = 1/T\).</dd></div>
+      <div><dt><span>Harmonics</span> <button type="button" class="go" data-go="sound"></button></dt><dd>Sinusoids at \(f_0, 2f_0, 3f_0, \ldots\) that sum to a voice. They set timbre, not pitch.</dd></div>
+      <div><dt><span>Note · semitone · octave</span> <button type="button" class="go" data-go="sound"></button></dt><dd>A named pitch on the 12-tone scale (A4 = 440 Hz). Neighbours differ by a factor \(2^{1/12}\); 12 semitones double f.</dd></div>
+      <div><dt><span>Sinusoid · amplitude · phase</span> <button type="button" class="go" data-go="domains"></button></dt><dd>\(a\cos(2\pi f t + \varphi)\): its size a and its shift in time φ.</dd></div>
+      <div><dt><span>Time domain</span> <button type="button" class="go" data-go="domains"></button></dt><dd>The signal as its value at each instant: coordinates in the standard basis.</dd></div>
+      <div><dt><span>Frequency domain · spectrum</span> <button type="button" class="go" data-go="domains"></button></dt><dd>The signal as an amplitude and phase per frequency. The spectrum is the amplitudes against frequency.</dd></div>
+      <div><dt><span>Fourier transform</span> <button type="button" class="go" data-go="domains"></button></dt><dd>The invertible change of coordinates from the time domain to the frequency domain.</dd></div>
+      <div><dt><span>Frame · hop</span> <button type="button" class="go" data-go="frames"></button></dt><dd>A 40 ms slice of the recording (1,764 samples), taken every 10 ms.</dd></div>
+      <div><dt><span>Probe · inner product</span> <button type="button" class="go" data-go="probe"></button></dt><dd>A sampled sinusoid; its dot product with a frame measures how much of that frequency is present.</dd></div>
+      <div><dt><span>DFT · bin</span> <button type="button" class="go" data-go="dft"></button></dt><dd>\(X = Fx\) for N samples. \(X_k\) is bin k, at frequency \(k f_s/N\).</dd></div>
+      <div><dt><span>Orthogonal · unitary</span> <button type="button" class="go" data-go="dft"></button></dt><dd>Distinct rows of F have inner product 0. \(F^*F = N I\), so \(F/\sqrt N\) preserves length.</dd></div>
+      <div><dt><span>Periodic extension</span> <button type="button" class="go" data-go="loop"></button></dt><dd>The frame tiled end to end: the infinite signal the DFT implicitly analyses.</dd></div>
+      <div><dt><span>Aliasing</span> <button type="button" class="go" data-go="loop"></button></dt><dd>Frequencies k and k + N give identical samples, so they can't be told apart.</dd></div>
+      <div><dt><span>Circulant · convolution</span> <button type="button" class="go" data-go="circulant"></button></dt><dd>A matrix whose rows are cyclic shifts of one row; multiplying by it is a cyclic convolution. F diagonalizes it.</dd></div>
+      <div><dt><span>DC · Nyquist · negative frequency</span> <button type="button" class="go" data-go="layout"></button></dt><dd>Bin 0 (zero frequency, N × the mean); bin N/2 = \(f_s/2\) for even N; bins above N/2 stand for k − N.</dd></div>
+      <div><dt><span>rfft</span> <button type="button" class="go" data-go="layout"></button></dt><dd>The DFT of a real input, returning only the \(\lfloor N/2\rfloor + 1\) bins that aren't mirror images.</dd></div>
+      <div><dt><span>Leakage · window · Hann</span> <button type="button" class="go" data-go="window"></button></dt><dd>Energy spreading to other bins when the loop has a jump; a window fades the frame's ends; Hann is \(\tfrac12 - \tfrac12\cos\).</dd></div>
+      <div><dt><span>Decibel (dB)</span> <button type="button" class="go" data-go="window"></button></dt><dd>\(20\log_{10}\) of an amplitude ratio: −20 dB is 10× smaller.</dd></div>
+      <div><dt><span>FFT · butterfly</span> <button type="button" class="go" data-go="fft"></button></dt><dd>Divide-and-conquer DFT in \(O(N\log N)\); a butterfly combines two half-size results.</dd></div>
+      <div><dt><span>Harmonic product spectrum</span> <button type="button" class="go" data-go="hps"></button></dt><dd>\(|X(f)|\,|X(2f)|\,|X(3f)|\): largest at the true \(f_0\), where all three factors are harmonics.</dd></div>
+      <div><dt><span>Octave error</span> <button type="button" class="go" data-go="hps"></button></dt><dd>Reporting \(2f_0\) or \(f_0/2\) instead of \(f_0\).</dd></div>
+      <div><dt><span>Zero-padding</span> <button type="button" class="go" data-go="refine"></button></dt><dd>Appending zeros before the FFT: a finer frequency grid, no new information.</dd></div>
+      <div><dt><span>MIDI number · cent</span> <button type="button" class="go" data-go="tuning"></button></dt><dd>\(m = 69 + 12\log_2(f/440)\), so a semitone is +1; a cent is 1/100 of a semitone.</dd></div>
+      <div><dt><span>Detune</span> <button type="button" class="go" data-go="tuning"></button></dt><dd>The singer's constant offset from A440 tuning, in semitones, from −0.5 to 0.5.</dd></div>
+      <div><dt><span>Transposition · key</span> <button type="button" class="go" data-go="match"></button></dt><dd>Shifting every note by the same amount: \(s - c\mathbf 1\).</dd></div>
+      <div><dt><span>Tolerance</span> <button type="button" class="go" data-go="match"></button></dt><dd>The largest mean semitone error (0.5) that still counts as a match.</dd></div>
     </dl>
   </div>
 </section>
@@ -1147,9 +1213,9 @@ Detected 6 notes: B3 D4 A3 B3 D4 A3   (tuning +8 cents)
 <p class="notes-box" id="notes-box" hidden></p>
 <nav class="bar" aria-label="Slide navigation">
   <button type="button" id="prev" aria-label="Previous slide">←</button>
-  <span id="count">1 / 27</span>
+  <span id="count">1 / 29</span>
   <div class="progress" aria-hidden="true"><i id="prog"></i></div>
-  <button type="button" id="timer" title="Start or pause the timer (T)">Talk 00:00 / 20:00</button>
+  <button type="button" id="timer" title="Start or pause the timer (T)">Demo 00:00 / 10:00</button>
   <button type="button" id="notes-btn" aria-pressed="false" class="hide-sm">Notes</button>
   <button type="button" id="next" aria-label="Next slide">→</button>
 </nav>
@@ -1168,6 +1234,22 @@ const SUB = "₀₁₂₃₄₅₆₇₈₉";
 const sub = (n) => String(n).replace(/\d/g, (d) => SUB[d]);
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
 const signed = (v, digits = 1) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(digits);
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// Slides refer to each other by data-id, never by number, so they can be reordered freely.
+// The numbers are filled in at load: data-ref spans in the text, {id} or {id..id} in notes.
+const SLIDE_IDS = [...document.querySelectorAll(".slide")].map((s) => s.dataset.id);
+function slideNum(id) {
+  const i = SLIDE_IDS.indexOf(id);
+  if (i < 0) throw new Error(`No slide has data-id="${id}"`);
+  return i + 1;
+}
+function refText(a, b, bare = false) {
+  const range = b && slideNum(b) !== slideNum(a);
+  const n = range ? `${slideNum(a)}–${slideNum(b)}` : `${slideNum(a)}`;
+  return bare ? n : `${range ? "slides" : "slide"} ${n}`;
+}
+const fillRefs = (text) => text.replace(/\{([a-z]+)(?:\.\.([a-z]+))?\}/g, (_, a, b) => refText(a, b));
 
 function rng(seed) {
   return () => {
@@ -1381,7 +1463,7 @@ function synthHum(mel, { fs = 44100, transpose = -12, note = 0.36, rest = 0.1, s
 }
 const LULLABY = synthHum(SONGS["Zelda's Lullaby"], { transpose: -12, seed: 5 });
 
-// ---------- 1: staff
+// ---------- title: staff
 let playhead = -1;
 function drawStaff() {
   const [c, w, h] = prepare($("#staff"));
@@ -1413,7 +1495,7 @@ $("#play-lullaby").addEventListener("click", () => {
   requestAnimationFrame(tick);
 });
 
-// ---------- 2: the raw array
+// ---------- problem: the raw array
 function drawRaw() {
   const { x, fs } = LULLABY, dur = x.length / fs;
   const [c, w, h] = prepare($("#raw"));
@@ -1424,7 +1506,7 @@ function drawRaw() {
 }
 $("#play-raw").addEventListener("click", () => playBuffer(LULLABY.x, LULLABY.fs));
 
-// ---------- 3: pitch is repetition
+// ---------- sound: pitch is repetition
 const HUM_AMPS = [1, 0.5, 0.25, 0.125];
 let s3note = 62;
 const s3harm = [true, true, true, false];
@@ -1477,7 +1559,7 @@ $("#play-pitch").addEventListener("click", () => {
   if (total) voice(midiHz(s3note), audio.currentTime + 0.05, 1.2, amps.map((a) => a / total), 0.22);
 });
 
-// ---------- 4: time domain vs frequency domain
+// ---------- domains: time domain vs frequency domain
 function drawDomains() {
   const f0 = 220, amps = [1, 0.5, 0.25], deg = [0, +$("#ph2").value, +$("#ph3").value];
   const ph = deg.map((d) => (d * Math.PI) / 180), T = 0.01;
@@ -1513,7 +1595,7 @@ function drawDomains() {
   $("#dom-out").innerHTML = `amplitudes at 220 · 440 · 660 Hz: <b>1.00 · 0.50 · 0.25</b>, unchanged · phases ${deg.map((d) => d + "°").join(" · ")}<br>waveform peak <b>${peak.toFixed(2)}</b> (1.00 when all phases are 0°): the shape changed, the pitch (220 Hz, A3) did not`;
 }
 
-// ---------- 5: frames
+// ---------- frames: frames
 function drawFrames() {
   const { x, fs, spans } = LULLABY, N = 1764, hop = 441, dur = x.length / fs;
   const total = Math.floor((x.length - N) / hop) + 1;
@@ -1550,7 +1632,7 @@ function drawFrames() {
   $("#frames-out").innerHTML = `frame <b>${k + 1}</b> of ${total} · ${t0.toFixed(2)}–${t1.toFixed(2)} s · samples ${fmt(s0)} … ${fmt(s0 + N - 1)} · a vector in ℝ¹⁷⁶⁴ · inside it: <b class="${span ? "good" : ""}">${span ? noteName(span.m) : "a rest (silence)"}</b>`;
 }
 
-// ---------- 6: one probe, one dot product
+// ---------- probe: one probe, one dot product
 const PR = (() => {
   const fs = 44100, N = 1764, f0 = 146.83, amps = [1, 0.5, 0.25], ph = [0.6, 2.1, 4.0];
   const x = Float64Array.from({ length: N }, (_, n) => amps.reduce((s, a, h) => s + a * Math.sin((TAU * (h + 1) * f0 * n) / fs + ph[h]), 0) / 1.75);
@@ -1597,7 +1679,7 @@ function drawProbe() {
   $("#probe-out").innerHTML = `probe <b>${f} Hz</b> · ⟨x, cos⟩ = <b>${signed(re)}</b> · ⟨x, sin⟩ = <b>${signed(-im)}</b> · score = <b class="${pct > 40 ? "good" : ""}">${score.toFixed(1)}</b> (${pct.toFixed(0)}% of the biggest)`;
 }
 
-// ---------- 7: the DFT matrix and orthogonality
+// ---------- dft: the DFT matrix and orthogonality
 function drawDFTM() {
   const N = 16, j = +$("#dj").value, k = +$("#dk").value;
   $("#dj-out").value = j; $("#dk-out").value = k;
@@ -1630,13 +1712,13 @@ function drawDFTM() {
   const zero = (v) => (Math.abs(v) < 1e-9 ? 0 : v);
   x = zero(x); y = zero(y);
   dot(c, ox, oy, 4, css("--text"));
-  label(c, "start = end", ox, oy + 14, css("--muted"), "left", "top");
+  label(c, j === k ? "start" : "start = end", ox, oy + 14, css("--muted"), "left", "top");
   $("#phasor-out").innerHTML = j === k
     ? `j = k: every term is 1, so ⟨f${sub(j)}, f${sub(k)}⟩ = <b class="good">${N}</b>, the squared length of a row (hence F*F = N·I)`
     : `k − j = ${k - j}: the walk closes, so ⟨f${sub(j)}, f${sub(k)}⟩ = <b class="good">${x.toFixed(2)} ${y < 0 ? "−" : "+"} ${Math.abs(y).toFixed(2)}i</b>: orthogonal`;
 }
 
-// ---------- 8: the DFT sees a loop
+// ---------- loop: the DFT sees a loop
 function drawLoop() {
   const N = 32, cyc = +$("#lc").value, whole = Math.abs(cyc - Math.round(cyc)) < 1e-9;
   $("#lc-out").value = cyc.toFixed(2);
@@ -1667,11 +1749,11 @@ function drawLoop() {
   bracket(-N / 2 - 0.5, N / 2 - 0.5, 6, css("--sky"));
   $("#loop-out").innerHTML = (whole
     ? `<b class="good">${cyc} whole cycles</b>: the copies join smoothly, and all the energy is at k = ±${cyc} (and at every copy, k ± ${N})`
-    : `<b class="bad">${cyc.toFixed(2)} cycles</b>: a jump of ${jump.toFixed(2)} at every seam, and energy spreads to every bin: leakage (slide 11)`)
+    : `<b class="bad">${cyc.toFixed(2)} cycles</b>: a jump of ${jump.toFixed(2)} at every seam, and energy spreads to every bin: leakage (${refText("window")})`)
     + `<br>X[k + ${N}] = X[k], so stored bins ${N / 2 + 1}…${N - 1} are the negative frequencies −${N / 2 - 1}…−1`;
 }
 
-// ---------- 9: circulants are diagonal in the Fourier basis
+// ---------- circulant: circulants are diagonal in the Fourier basis
 let circKind = "shift";
 function circKernel(N) {
   const c = new Float64Array(N);
@@ -1728,7 +1810,7 @@ function drawCirc() {
   $("#circ-out").innerHTML = `largest off-diagonal |entry| of F C F⁻¹: <b class="good">${off.toExponential(1)}</b> · ${say}`;
 }
 
-// ---------- 10: what fft returns
+// ---------- layout: what fft returns
 let layKind = "real", layShift = false;
 function drawLayout() {
   const N = +$("#ln").value, lk = $("#lk");
@@ -1792,7 +1874,7 @@ function drawLayout() {
   $("#layout-out").innerHTML = lines.join("<br>");
 }
 
-// ---------- 11: leakage
+// ---------- window: leakage
 let leakWin = "rect";
 function drawLeak() {
   const N = 64, cyc = +$("#cyc").value, hann = leakWin === "hann";
@@ -1827,7 +1909,7 @@ function drawLeak() {
   $("#leak-out").innerHTML = `Energy more than 2 bins from the true frequency: <b class="${far / total > 0.01 ? "bad" : "good"}">${((100 * far) / total).toFixed(far / total < 0.001 ? 4 : 2)}%</b><br>dashed: the frame's next loop, as the DFT sees it`;
 }
 
-// ---------- 12: FFT
+// ---------- fft: FFT
 function drawButterfly() {
   const [c, w, h] = prepare($("#bfly"));
   const N = 8, rev = [0, 4, 2, 6, 1, 5, 3, 7], left = 42, right = w - 42, top = 12, bottom = h - 12;
@@ -1859,14 +1941,14 @@ function drawOps() {
   $("#ops-out").innerHTML = `N = <b>${fmt(N)}</b>: direct <b>${fmt(direct)}</b> · FFT <b>${fmt(fast)}</b> · <b class="good">${fmt(direct / fast)}× fewer</b><br>Our N = 7,200: 52 M vs 92 k per frame, ≈ 560× fewer`;
 }
 
-// ---------- 13: harmonic product spectrum (same algorithm as recognizer.py)
+// ---------- hps: harmonic product spectrum (same algorithm as recognizer.py)
 const FS = 44100, FRAME = 1764, NFFT = 8192, BIN = FS / NFFT;
 const HANN = Float64Array.from({ length: FRAME }, (_, n) => 0.5 - 0.5 * Math.cos((TAU * n) / (FRAME - 1)));
 const TONES = { hum: [1, 0.5, 0.25, 0.125], weak: [0.3, 1, 0.6, 0.3], whistle: [1] };
 let tone = "weak", floorOn = true;
 function refine(mag, k) {
   const last = mag.length - 2;
-  for (let s = 0; s < 16; s++) {
+  for (let s = 0; s < 8; s++) {  // recognizer.py: max_steps = 2 * zero_pad
     k = Math.max(1, Math.min(last, k));
     if (mag[k + 1] > Math.max(mag[k - 1], mag[k])) k++;
     else if (mag[k - 1] > mag[k]) k--;
@@ -1925,7 +2007,7 @@ $("#floor").addEventListener("click", (e) => {
   drawHPS();
 });
 
-// ---------- 14: resolution and the parabola
+// ---------- refine: resolution and the parabola
 let nfftPara = 1764;
 function drawPara() {
   const ft = +$("#ftrue").value, d = FS / nfftPara;
@@ -1955,7 +2037,7 @@ function drawPara() {
   $("#para-out").innerHTML = `Bin spacing <b>${d.toFixed(2)} Hz</b> · nearest bin <b class="${Math.abs(cents(k * d)) > 10 ? "bad" : ""}">${(k * d).toFixed(2)} Hz (${signed(cents(k * d))} ¢)</b> · parabola <b class="good">${est.toFixed(2)} Hz (${signed(cents(est))} ¢)</b><br><span class="key" style="background:var(--sky)"></span>true pitch <span class="key" style="background:var(--gold)"></span>the three bins and the parabola through them`;
 }
 
-// ---------- 15: tuning on the circle
+// ---------- tuning: tuning on the circle
 const HUMMED = [59, 62, 57, 59, 62, 57];
 function drawCircle() {
   const cents = +$("#cents").value, r = rng(3);
@@ -1987,7 +2069,48 @@ function drawCircle() {
   $("#circle-out").innerHTML = `Estimated detune <b>${signed(det * 100)} ¢</b> · wrong frames: naive <b class="${wrongNaive ? "bad" : "good"}">${wrongNaive}/60</b> · corrected <b class="${wrongFix ? "bad" : "good"}">${wrongFix}/60</b>`;
 }
 
-// ---------- 16: matching
+// ---------- notes: how much silence splits a repeated note
+function drawSeg() {
+  const gap = +$("#gap").value, x0 = -80, x1 = 180;
+  $("#gap-out").value = `${gap} ms`;
+  const [c, w, h] = prepare($("#seg"));
+  const A = axes(c, w, h, { x0, x1, y0: 0, y1: 10, xt: [-80, -40, 0, 40, 80, 120, 160], xl: "ms", m: { l: 58, t: 6 } });
+  const box = (a, b, y0, y1, color) => { c.fillStyle = color; c.fillRect(A.X(a), A.Y(y1), Math.max(1, A.X(b) - A.X(a)), A.Y(y0) - A.Y(y1)); };
+  const rowLabel = (text, y) => label(c, text, 6, A.Y(y), css("--muted"), "left", "middle");
+  // The sound: A3, a silent gap starting at 0 ms, then A3 again
+  box(x0, 0, 8.6, 9.7, css("--gold"));
+  label(c, "A3", A.X(-40), A.Y(9.15), css("--bg"), "center", "middle");
+  if (gap < x1 - 25) {
+    box(gap, x1, 8.6, 9.7, css("--gold"));
+    label(c, "A3", A.X((gap + x1) / 2), A.Y(9.15), css("--bg"), "center", "middle");
+  }
+  rowLabel("sound", 9.15);
+  // Frames: 40 ms long, one every 10 ms, in four lanes so the overlap shows.
+  // A frame is unpitched only if it lies wholly inside the silence.
+  let unpitched = 0;
+  const cells = [];
+  for (let k = Math.ceil((x0 - 40) / 10); k * 10 <= x1; k++) {
+    const s = k * 10, e = s + 40, silent = s >= 0 && e <= gap;
+    if (silent) unpitched++;
+    const y = 7.6 - (((k % 4) + 4) % 4) * 1.05, a = A.X(Math.max(x0, s)) + 1.5, b = A.X(Math.min(x1, e)) - 1.5;
+    c.fillStyle = silent ? css("--sky") : css("--gold");
+    c.fillRect(a, A.Y(y + 0.3), Math.max(1, b - a), A.Y(y - 0.3) - A.Y(y + 0.3));  // inset, so neighbours in a lane don't merge
+    cells.push([s + 20, silent]);
+  }
+  rowLabel("frames", 6.0);
+  // The per-frame track notes() receives: one value per frame, drawn at the frame's centre
+  for (const [t, silent] of cells) {
+    if (t > x0 + 4 && t < x1 - 4) label(c, silent ? "·" : "A", A.X(t), A.Y(1.7), silent ? css("--sky") : css("--gold"), "center", "middle");
+  }
+  rowLabel("track", 1.7);
+  line(c, [[A.X(0), A.Y(10)], [A.X(0), A.Y(0)]], css("--muted"), 1, [3, 3]);
+  line(c, [[A.X(gap), A.Y(10)], [A.X(gap), A.Y(0)]], css("--muted"), 1, [3, 3]);
+  $("#seg-out").innerHTML = `gap ${gap} ms → <b>${unpitched}</b> unpitched frame${unpitched === 1 ? "" : "s"} in a row → `
+    + (unpitched >= 3 ? `<b class="good">a rest: two notes, A3 A3</b>` : `<b class="bad">fewer than 3: one long A3</b>`)
+    + `<br>Each 40 ms frame must fit inside the gap, so 3 unpitched frames need 40 + 2 × 10 = 60 ms.`;
+}
+
+// ---------- match: matching
 let variant = "lower";
 const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 function songError(notes, mel) {
@@ -2037,7 +2160,7 @@ songSel.value = "Zelda's Lullaby";
 songSel.addEventListener("change", drawMatch);
 $("#play-match").addEventListener("click", () => play(hummedNotes()));
 
-// ---------- 26: in-browser fallback, a JavaScript port of recognizer.py
+// ---------- questions: in-browser fallback, a JavaScript port of recognizer.py
 function makeTracker(fs) {
   const frame = Math.round(0.04 * fs), hop = Math.max(1, Math.round(0.01 * fs));
   const nfft = 2 ** Math.ceil(Math.log2(frame * 4)), bin = fs / nfft, nb = nfft / 2 + 1, nh = Math.floor(nb / 3);
@@ -2128,16 +2251,17 @@ function showLive(res, playDelay) {
   drawTrace();
   $("#live-notes").innerHTML = res.notes.map((m) => `<span>${noteName(m)}</span>`).join("");
   const { best, matched } = drawRanking($("#live-rank"), res.notes, null);
-  lastMatch = matched && res.notes.length >= 5 ? best.name : null;
+  // Like the CLI, play the closest song even when nothing is within tolerance.
+  lastMatch = res.notes.length >= 5 ? best.name : null;
   $("#play-live").disabled = !lastMatch;
   const v = $("#live-verdict");
   if (res.notes.length < 5) {
     v.innerHTML = `<span class="bad">Heard ${res.notes.length} note${res.notes.length === 1 ? "" : "s"}.</span> <span class="muted">Songs have 5 to 8. Hum a little louder and slower.</span>`;
-  } else if (lastMatch) {
-    v.innerHTML = `<span class="good">You played ${best.name}!</span> <span class="muted">(error ${best.e.toFixed(2)})</span>`;
-    setTimeout(() => play(SONGS[lastMatch]), playDelay * 1000);
   } else {
-    v.innerHTML = `<span class="bad">No match.</span> <span class="muted">Closest is ${best.name} at ${best.e.toFixed(2)}.</span>`;
+    v.innerHTML = matched
+      ? `<span class="good">You played ${best.name}!</span> <span class="muted">(error ${best.e.toFixed(2)})</span>`
+      : `<span class="bad">No match.</span> <span class="muted">Closest is ${best.name} at ${best.e.toFixed(2)}; here it is.</span>`;
+    setTimeout(() => play(SONGS[lastMatch]), playDelay * 1000);
   }
 }
 
@@ -2238,9 +2362,9 @@ segment("tone", (v) => { tone = v; drawHPS(); });
 segment("nfft", (v) => { nfftPara = +v; drawPara(); });
 segment("variant", (v) => { variant = v; drawMatch(); });
 
-const SLIDERS = { ph2: drawDomains, ph3: drawDomains, lc: drawLoop, t4: drawFrames, pf: drawProbe, dj: drawDFTM, dk: drawDFTM, ln: drawLayout, lk: drawLayout, cyc: drawLeak, logn: drawOps, f0: drawHPS, ftrue: drawPara, cents: drawCircle };
+const SLIDERS = { ph2: drawDomains, ph3: drawDomains, lc: drawLoop, t4: drawFrames, pf: drawProbe, dj: drawDFTM, dk: drawDFTM, ln: drawLayout, lk: drawLayout, cyc: drawLeak, logn: drawOps, f0: drawHPS, ftrue: drawPara, cents: drawCircle, gap: drawSeg };
 Object.entries(SLIDERS).forEach(([id, fn]) => $("#" + id).addEventListener("input", fn));
-const ALL = [drawStaff, drawRaw, drawPitch, drawDomains, drawFrames, drawProbe, drawDFTM, drawLoop, drawCirc, drawLayout, drawLeak, drawButterfly, drawOps, drawHPS, drawPara, drawCircle, drawMatch, drawLive];
+const ALL = [drawStaff, drawRaw, drawPitch, drawDomains, drawFrames, drawProbe, drawDFTM, drawLoop, drawCirc, drawLayout, drawLeak, drawButterfly, drawOps, drawHPS, drawPara, drawCircle, drawSeg, drawMatch, drawLive];
 const drawAll = () => ALL.forEach((f) => f());
 
 // ---------- copy buttons on demo commands (trailing "# comments" are not copied)
@@ -2261,18 +2385,114 @@ document.querySelectorAll(".cmd").forEach((box) => {
   });
 });
 
-// ---------- "you are here" strip on teaching slides
-const STAGES = [["Sound", 3], ["Frames", 5], ["Spectrum", 6], ["Pitch", 13], ["Notes", 15], ["Song", 16]];
-document.querySelectorAll(".slide[data-stage]").forEach((s) => {
-  const at = +s.dataset.stage, ol = document.createElement("ol");
+// ---------- the pseudocode (the same as the README's), shown on the algorithm slide.
+// Each line is [text, first slide that explains it, last slide]; **bold** marks keywords
+// and __name__ a function.
+const PSEUDO = {
+  identify: [
+    ["**function** __identify__(x)"],
+    ["**Input:**  a recording x[1 … n], sampled at r samples per second"],
+    ["**Output:** the song hummed in x, or none"],
+    [""],
+    ["x = x − mean(x)"],
+    ["x = x / max |x|"],
+    ["cut x into frames v[1 … T]: N = 0.04·r samples each,", "frames"],
+    ["    one every 0.01·r samples"],
+    ["**for** t = 1 **to** T:"],
+    ["    f[t] = __pitch__(v[t])", "sound", "refine"],
+    ["    m[t] = 69 + 12·log₂(f[t] / 440)", "tuning"],
+    ["d = __tuning__(m)", "tuning"],
+    ["**for** t = 1 **to** T:"],
+    ["    s[t] = round(m[t] − d)", "tuning"],
+    ["p = __notes__(s)", "notes"],
+    ["**return** __match__(p)", "match"],
+  ],
+  pitch: [
+    ["**function** __pitch__(v)"],
+    ["**Input:**  a frame v[0 … N−1]"],
+    ["**Output:** its fundamental frequency f₀ in Hz, or none", "sound"],
+    [""],
+    ["**if** rms(v) < 0.02: **return** none", "frames"],
+    ["X = |FFT(Hann · v)|, zero-padded to M ≥ 4N points", "domains", "fft"],
+    ["R = {k : 80 ≤ k·r/M ≤ 1200}", "hps"],
+    ["C = {k ∈ R : X[k] ≥ 0.1 · max over j ∈ R of X[j]}", "hps"],
+    ["k = argmax over k ∈ C of X[k]·X[2k]·X[3k]", "hps"],
+    ["**while** a neighbour of k has a larger X, at most 8 times:", "refine"],
+    ["    k = that neighbour (the larger, if both are)"],
+    ["k = k + δ, where δ is the top of the parabola through", "refine"],
+    ["        (−1, log X[k−1]), (0, log X[k]), (1, log X[k+1])"],
+    ["f₀ = k·r/M"],
+    ["**if** 80 ≤ f₀ ≤ 1200: **return** f₀"],
+    ["**else**: **return** none"],
+  ],
+  tuning: [
+    ["**function** __tuning__(m)"],
+    ["**Input:**  pitches m[1 … T] in semitones"],
+    ["**Output:** the singer's offset from A440 tuning, in (−½, ½]"],
+    [""],
+    ["z = the mean of e^(2πi·m[t]) over the pitched frames t", "tuning"],
+    ["**return** angle(z) / 2π", "tuning"],
+  ],
+  notes: [
+    ["**function** __notes__(s)"],
+    ["**Input:**  per-frame notes s[1 … T]"],
+    ["**Output:** the melody: the notes sung, in order"],
+    [""],
+    ["p = [ ]"],
+    ["rested = true"],
+    ["**for each** maximal run of equal values in s, left to right:", "notes"],
+    ["    **if** the run is none:"],
+    ["        **if** it lasts ≥ 3 frames: rested = true", "notes"],
+    ["    **else if** it lasts ≥ 8 frames:", "notes"],
+    ["        **if** rested **or** its note ≠ the last note of p:"],
+    ["            append its note to p"],
+    ["        rested = false"],
+    ["**return** p"],
+  ],
+  match: [
+    ["**function** __match__(p)"],
+    ["**Input:**  a melody p[1 … n]; a songbook of 12 melodies,"],
+    ["          5 to 8 notes each"],
+    ["**Output:** the song that p contains, or none"],
+    [""],
+    ["**for each** song s in the songbook with L = length(s) ≤ n:"],
+    ["    **for** i = 1 **to** n − L + 1:", "match"],
+    ["        w = p[i … i+L−1]"],
+    ["        c = median(w − s)", "match"],
+    ["        e[i] = mean |w − s − c|", "match"],
+    ["    E[s] = min over i of e[i]"],
+    ["s* = the song with the smallest E[s]; ties go to the longer"],
+    ["**if** E[s*] ≤ 0.5: **return** s*", "match"],
+    ["**else**: **return** none"],
+  ],
+};
+function showPseudo(name) {
+  $("#pseudo").innerHTML = PSEUDO[name].map(([text, a, b]) => {
+    const html = esc(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/__(\w+)__/g, '<span class="fn">$1</span>');
+    const go = a ? ` <button type="button" class="go" data-go="${a}"${b ? ` data-to="${b}"` : ""}>${refText(a, b, true)}</button>` : "";
+    return html + go;
+  }).join("\n");
+  document.querySelectorAll(".stages [data-fn-show]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.fnShow === name));
+}
+
+// ---------- "you are here" strip on teaching slides: the function, then the line being explained
+const FNS = ["identify", "pitch", "tuning", "notes", "match"];
+document.querySelectorAll(".slide[data-fn]").forEach((s) => {
+  const at = FNS.indexOf(s.dataset.fn), ol = document.createElement("ol");
   ol.className = "where";
-  ol.setAttribute("aria-label", "Pipeline stage");
-  ol.innerHTML = STAGES.map(([name, go], i) =>
-    `<li class="${i < at ? "done" : ""}"><button type="button" data-go="${go}"${i === at ? ' aria-current="step"' : ""}>${name}</button></li>`).join("");
+  ol.setAttribute("aria-label", "Where this slide is in the pseudocode");
+  ol.innerHTML = FNS.map((name, i) =>
+    `<li class="${i < at ? "done" : ""}"><button type="button" data-go="algorithm" data-fn-show="${name}"${i === at ? ' aria-current="step"' : ""}>${name}</button></li>`).join("")
+    + `<li class="line"><code>${esc(s.dataset.line)}</code></li>`;
   s.prepend(ol);
 });
 
-// ---------- navigation, notes and the two timers (talk 20:00, demo 10:00)
+// ---------- cross-references: fill in slide numbers
+document.querySelectorAll("[data-ref]").forEach((el) => { el.textContent = refText(el.dataset.ref, el.dataset.to, "bare" in el.dataset); });
+document.querySelectorAll(".go[data-go]").forEach((b) => { if (!b.textContent.trim()) b.textContent = refText(b.dataset.go, b.dataset.to, true); });
+showPseudo("identify");
+
+// ---------- navigation, notes and the two timers (talk 20:00; demo 10:00, split between the opening and closing demos)
 const slides = [...document.querySelectorAll(".slide")];
 const parts = slides.map((s) => s.dataset.part);
 const budgets = slides.map((s) => +s.dataset.budget);
@@ -2294,7 +2514,7 @@ function go(i) {
   slides[cur].scrollTop = 0;
   $("#count").textContent = `${cur + 1} / ${slides.length}`;
   $("#prog").style.width = `${((cur + 1) / slides.length) * 100}%`;
-  $("#notes-box").textContent = slides[cur].dataset.notes;
+  $("#notes-box").textContent = fillRefs(slides[cur].dataset.notes);
   if (running && was !== parts[cur]) { pause(was); resume(parts[cur]); }
   if (!everStarted && cur > 0) { everStarted = running = true; resume(parts[cur]); }
   const hash = `#slide-${cur + 1}`;
@@ -2329,7 +2549,12 @@ $("#notes-btn").addEventListener("click", (e) => {
   $("#notes-box").hidden = !showNotes;
   requestAnimationFrame(drawAll);
 });
-document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(+b.dataset.go - 1)));
+// Delegated, so buttons drawn later (the pseudocode's line links) work too.
+document.addEventListener("click", (e) => {
+  const show = e.target.closest("[data-fn-show]"), jump = e.target.closest("[data-go]");
+  if (show) showPseudo(show.dataset.fnShow);
+  if (jump) go(slideNum(jump.dataset.go) - 1);
+});
 addEventListener("keydown", (e) => {
   if (e.target.closest("input, select, textarea")) return;
   if (e.key === " " && e.target.closest("button")) return;

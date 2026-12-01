@@ -16,7 +16,7 @@ from ocarina_hum_matcher import OCARINA_SONGS, identify_song
 from ocarina_hum_matcher.recognizer import FloatArray
 from ocarina_hum_matcher.synth import render, write_wav
 
-TRANSPOSE: Final = -9.6  # an octave below the ocarina and 40 cents sharp, like a hummer
+TRANSPOSE: Final = -9.6  # 10 semitones below the ocarina and 40 cents sharp, like a hummer
 
 
 def hum(midi_notes: Sequence[int]) -> FloatArray:
